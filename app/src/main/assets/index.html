@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b132b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Home Weather">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <title>Home Weather</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(170deg, #091124 0%, #172e4f 48%, #0c1428 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 18px 15px 28px;
+      display: flex;
+      justify-content: center;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 430px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hero {
+      background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), rgba(255, 255, 255, 0.07) 68%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px);
+      border-radius: 28px;
+      padding: 22px 20px 18px;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+      transition: background 0.4s ease, border-color 0.4s ease;
+    }
+    .hero.warm {
+      background: radial-gradient(circle at 50% 0%, rgba(251, 146, 60, 0.2), rgba(255, 255, 255, 0.07) 68%);
+      border-color: rgba(251, 146, 60, 0.25);
+    }
+    .hero.optimal {
+      background: radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.18), rgba(255, 255, 255, 0.07) 68%);
+      border-color: rgba(52, 211, 153, 0.25);
+    }
+    .hero.cool {
+      background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.2), rgba(255, 255, 255, 0.07) 68%);
+      border-color: rgba(56, 189, 248, 0.25);
+    }
+    .loc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.5);
+      padding: 6px 13px;
+      border-radius: 999px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
+    .dot.ok { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+    .dot.err { background: #f87171; box-shadow: 0 0 8px #f87171; }
+    .big-temp {
+      font-size: 4.6rem;
+      font-weight: 300;
+      line-height: 1.02;
+      margin: 14px 0 6px;
+      letter-spacing: -2.5px;
+    }
+    .big-temp span {
+      font-size: 2rem;
+      vertical-align: super;
+      font-weight: 400;
+      color: #bae6fd;
+    }
+    .cond { font-size: 1rem; color: #e2e8f0; min-height: 22px; }
+    .err-msg {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      border-radius: 10px;
+      padding: 6px 10px;
+      display: none;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .metric {
+      background: rgba(15, 23, 42, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      padding: 10px 6px;
+    }
+    .metric-label {
+      font-size: 0.66rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .metric-val { font-size: 1.12rem; font-weight: 600; margin-top: 4px; }
+
+    /* Enhanced Thermostat Card */
+    .comfort-card {
+      background: rgba(255, 255, 255, 0.075);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 24px;
+      padding: 18px 18px 16px;
+    }
+    .comfort-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .section-lbl {
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .status-pill {
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      color: #e2e8f0;
+    }
+    .status-pill.ok { background: rgba(52, 211, 153, 0.2); color: #6ee7b7; }
+    .status-pill.high { background: rgba(251, 146, 60, 0.22); color: #fdba74; }
+    .status-pill.low { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
+
+    .comfort-split {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    .cur-num { font-size: 2rem; font-weight: 500; line-height: 1; }
+    .cur-sub { font-size: 0.78rem; color: #94a3b8; margin-top: 5px; }
+    .delta-box { text-align: right; }
+    .delta-num { font-size: 1.65rem; font-weight: 600; line-height: 1; }
+    .delta-sub { font-size: 0.76rem; color: #cbd5e1; margin-top: 4px; }
+
+    /* Full Labeled Temperature Scale */
+    .scale-box {
+      position: relative;
+      margin-top: 32px;
+      margin-bottom: 6px;
+    }
+    .pin-tag {
+      position: absolute;
+      top: -27px;
+      transform: translateX(-50%);
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 7px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+      white-space: nowrap;
+      display: none;
+    }
+    .pin-tag::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -4px;
+      transform: translateX(-50%);
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 4px solid #f8fafc;
+    }
+    .tick-mark {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      background: rgba(15, 23, 42, 0.45);
+      transform: translateX(-50%);
+    }
+    .tick-minor {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      width: 1px;
+      background: rgba(15, 23, 42, 0.25);
+      transform: translateX(-50%);
+    }
+    .gauge {
+      position: relative;
+      height: 13px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb 0%, #38bdf8 23%, #22d3ee 38.5%, #34d399 49.2%, #34d399 55.4%, #facc15 65%, #fb923c 80%, #dc2626 100%);
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+    .ideal-bracket {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+    }
+    .out-pin {
+      position: absolute;
+      top: 50%;
+      width: 9px;
+      height: 9px;
+      background: #0f172a;
+      border: 2px solid #93c5fd;
+      transform: translate(-50%, -50%) rotate(45deg);
+      display: none;
+      z-index: 2;
+    }
+    .gauge-dot {
+      position: absolute;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #0f172a;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.9);
+      display: none;
+      z-index: 3;
+    }
+    .tick-labels {
+      position: relative;
+      height: 18px;
+      margin-top: 6px;
+      font-size: 0.57rem;
+      font-variant-numeric: tabular-nums;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+    .tick-lbl {
+      position: absolute;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    .tick-lbl.first { transform: translateX(0); }
+    .tick-lbl.last { transform: translateX(-100%); }
+    .scale-legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: #94a3b8;
+      margin-top: 4px;
+      margin-bottom: 10px;
+    }
+    .lg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .lg-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffffff; display: inline-block; }
+    .lg-diamond { width: 7px; height: 7px; border: 1.5px solid #93c5fd; background: #0f172a; transform: rotate(45deg); display: inline-block; }
+    .lg-ideal { width: 12px; height: 7px; border: 1.5px solid rgba(255,255,255,0.85); border-radius: 4px; background: rgba(52,211,153,0.4); display: inline-block; }
+
+    .comfort-summary {
+      font-size: 0.83rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 13px;
+      padding: 10px 12px;
+    }
+
+    .section-title {
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      padding: 2px 6px 0;
+    }
+    .city-card {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 20px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .city-left { display: flex; align-items: center; gap: 12px; }
+    .wx-ico { width: 34px; height: 34px; flex-shrink: 0; }
+    .city-name { font-size: 1.05rem; font-weight: 600; }
+    .city-sub { font-size: 0.79rem; color: #cbd5e1; margin-top: 2px; }
+    .city-right { text-align: right; }
+    .city-temp { font-size: 1.75rem; font-weight: 400; }
+    .city-hum { font-size: 0.76rem; color: #93c5fd; margin-top: 2px; }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      color: #94a3b8;
+      padding: 2px 6px;
+    }
+    .btn {
+      background: rgba(255, 255, 255, 0.13);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 7px 15px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero" id="hero-card">
+      <div class="loc-pill" onclick="if(window.AndroidApp)AndroidApp.openSettings()" style="cursor:pointer">
+        <span class="dot" id="dot"></span>
+        <span>My Home &bull; Room</span>
+      </div>
+      <div class="big-temp" id="in-temp">--<span>&deg;C</span></div>
+      <div class="cond" id="in-cond">Reading sensor...</div>
+      <div class="err-msg" id="err-box"></div>
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Humidity</div>
+          <div class="metric-val" id="in-hum">-- %</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Ideal Hum</div>
+          <div class="metric-val" id="hum-state">40&ndash;60%</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">vs Faridabad</div>
+          <div class="metric-val" id="diff-val">--</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="comfort-card">
+      <div class="comfort-top">
+        <span class="section-lbl">Indoor Comfort Scale</span>
+        <span class="status-pill" id="cmp-badge">Checking...</span>
+      </div>
+      <div class="comfort-split">
+        <div>
+          <div class="cur-num" id="cmp-now">--&deg;C</div>
+          <div class="cur-sub">Ideal range: 22&deg;C &ndash; 26&deg;C</div>
+        </div>
+        <div class="delta-box">
+          <div class="delta-num" id="cmp-delta">--</div>
+          <div class="delta-sub" id="cmp-delta-lbl">waiting</div>
+        </div>
+      </div>
+
+      <div class="scale-box">
+        <div class="pin-tag" id="pin-tag">--&deg;C</div>
+        <div class="gauge" id="gauge">
+          <div class="ideal-bracket" id="ideal-bracket"></div>
+          <div class="out-pin" id="out-pin"></div>
+          <div class="gauge-dot" id="gauge-dot"></div>
+        </div>
+        <div class="tick-labels" id="tick-labels"></div>
+      </div>
+
+      <div class="scale-legend">
+        <span class="lg-item"><span class="lg-dot"></span> Room</span>
+        <span class="lg-item"><span class="lg-ideal"></span> Ideal (22&ndash;26&deg;)</span>
+        <span class="lg-item"><span class="lg-diamond"></span> Outside (<span id="lg-fbd">--</span>)</span>
+      </div>
+
+      <div class="comfort-summary" id="cmp-summary">Waiting for indoor sensor reading...</div>
+    </div>
+
+    <div class="section-title">Outside Weather</div>
+
+    <div class="city-card">
+      <div class="city-left">
+        <div class="wx-ico" id="fbd-ico"></div>
+        <div>
+          <div class="city-name">Faridabad</div>
+          <div class="city-sub" id="fbd-cond">Loading...</div>
+        </div>
+      </div>
+      <div class="city-right">
+        <div class="city-temp" id="fbd-temp">--&deg;C</div>
+        <div class="city-hum" id="fbd-hum">Humidity --%</div>
+      </div>
+    </div>
+
+    <div class="city-card">
+      <div class="city-left">
+        <div class="wx-ico" id="del-ico"></div>
+        <div>
+          <div class="city-name">New Delhi</div>
+          <div class="city-sub" id="del-cond">Loading...</div>
+        </div>
+      </div>
+      <div class="city-right">
+        <div class="city-temp" id="del-temp">--&deg;C</div>
+        <div class="city-hum" id="del-hum">Humidity --%</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span id="updated">Waiting for data...</span>
+      <button class="btn" id="refresh-btn" type="button" onclick="refreshAll(true)">Refresh</button>
+    </div>
+  </div>
+
+  <script>
+    const MIN_T = -10, MAX_T = 55;
+    let indoorTemp = null;
+    let fbdTemp = null;
+    let indoorInFlight = false;
+    let netFailCount = 0;
+
+    function buildScale() {
+      const gauge = document.getElementById('gauge');
+      const labels = document.getElementById('tick-labels');
+      const bracket = document.getElementById('ideal-bracket');
+      bracket.style.left = ((22 - MIN_T) / (MAX_T - MIN_T) * 100) + '%';
+      bracket.style.width = ((26 - 22) / (MAX_T - MIN_T) * 100) + '%';
+
+      for (let t = MIN_T; t <= MAX_T; t += 2.5) {
+        const pct = (t - MIN_T) / (MAX_T - MIN_T) * 100;
+        const isMajor = (t % 5 === 0);
+        if (t > MIN_T && t < MAX_T) {
+          const tick = document.createElement('div');
+          tick.className = isMajor ? 'tick-mark' : 'tick-minor';
+          tick.style.left = pct + '%';
+          gauge.appendChild(tick);
+        }
+        if (isMajor) {
+          const lbl = document.createElement('span');
+          lbl.className = 'tick-lbl' + (t === MIN_T ? ' first' : (t === MAX_T ? ' last' : ''));
+          lbl.style.left = pct + '%';
+          lbl.textContent = t + '\u00B0';
+          labels.appendChild(lbl);
+        }
+      }
+    }
+
+    function wxIconSvg(code) {
+      if (code === 0) {
+        return '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="7" fill="#fde047"/><g stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><line x1="18" y1="3" x2="18" y2="7"/><line x1="18" y1="29" x2="18" y2="33"/><line x1="3" y1="18" x2="7" y2="18"/><line x1="29" y1="18" x2="33" y2="18"/><line x1="7.5" y1="7.5" x2="10.5" y2="10.5"/><line x1="25.5" y1="25.5" x2="28.5" y2="28.5"/><line x1="28.5" y1="7.5" x2="25.5" y2="10.5"/><line x1="10.5" y1="25.5" x2="7.5" y2="28.5"/></g></svg>';
+      }
+      if (code >= 51 && code <= 82) {
+        return '<svg viewBox="0 0 36 36"><path d="M10 22h16a5 5 0 0 0 .5-10 7 7 0 0 0-13.6-1.5A5.5 5.5 0 0 0 10 22z" fill="#cbd5e1"/><g stroke="#38bdf8" stroke-width="2" stroke-linecap="round"><line x1="13" y1="25" x2="11" y2="30"/><line x1="19" y1="25" x2="17" y2="30"/><line x1="25" y1="25" x2="23" y2="30"/></g></svg>';
+      }
+      return '<svg viewBox="0 0 36 36"><circle cx="23" cy="13" r="5" fill="#fde047"/><path d="M9 25h17a5 5 0 0 0 .5-10 6.8 6.8 0 0 0-13.2-1.4A5.5 5.5 0 0 0 9 25z" fill="#e2e8f0"/></svg>';
+    }
+
+    function wmoText(code) {
+      if (code === 0) return 'Clear Sky';
+      if (code <= 3) return 'Partly Cloudy';
+      if (code === 45 || code === 48) return 'Foggy';
+      if (code >= 51 && code <= 67) return 'Rain / Drizzle';
+      if (code >= 80 && code <= 82) return 'Rain Showers';
+      if (code >= 95) return 'Thunderstorm';
+      return 'Cloudy';
+    }
+
+    function comfortLabel(t, h) {
+      if (t < 18) return 'Cool Indoors';
+      if (t <= 26 && h >= 30 && h <= 65) return 'Comfortable Indoors';
+      if (t > 30) return 'Warm Indoors';
+      if (h > 65) return 'Humid Indoors';
+      return 'Normal Indoors';
+    }
+
+    function updateOutdoorPin() {
+      const outPin = document.getElementById('out-pin');
+      const lgFbd = document.getElementById('lg-fbd');
+      if (fbdTemp !== null) {
+        const pct = Math.max(2, Math.min(98, (fbdTemp - MIN_T) / (MAX_T - MIN_T) * 100));
+        outPin.style.left = pct + '%';
+        outPin.style.display = 'block';
+        lgFbd.textContent = fbdTemp.toFixed(0) + '\u00B0C';
+      }
+    }
+
+    function updateDiff() {
+      const el = document.getElementById('diff-val');
+      if (indoorTemp !== null && fbdTemp !== null) {
+        const diff = indoorTemp - fbdTemp;
+        const sign = diff >= 0 ? '+' : '';
+        el.textContent = sign + diff.toFixed(1) + '\u00B0';
+      } else {
+        el.textContent = '--';
+      }
+      updateOutdoorPin();
+    }
+
+    function updateComfort(t, h) {
+      const hero = document.getElementById('hero-card');
+      const nowEl = document.getElementById('cmp-now');
+      const deltaEl = document.getElementById('cmp-delta');
+      const deltaLbl = document.getElementById('cmp-delta-lbl');
+      const badge = document.getElementById('cmp-badge');
+      const summary = document.getElementById('cmp-summary');
+      const dot = document.getElementById('gauge-dot');
+      const tag = document.getElementById('pin-tag');
+      const humState = document.getElementById('hum-state');
+
+      if (t === null || isNaN(t)) {
+        hero.className = 'hero';
+        nowEl.textContent = '--\u00B0C';
+        deltaEl.textContent = '--';
+        deltaEl.style.color = '#f8fafc';
+        deltaLbl.textContent = 'offline';
+        badge.className = 'status-pill';
+        badge.textContent = 'Offline';
+        dot.style.display = 'none';
+        tag.style.display = 'none';
+        humState.textContent = '40\u201360%';
+        summary.textContent = 'Sensor reading unavailable. Check GPIO27 wiring.';
+        return;
+      }
+
+      nowEl.textContent = t + '\u00B0C';
+      const pct = Math.max(2, Math.min(98, (t - MIN_T) / (MAX_T - MIN_T) * 100));
+      const tagPct = Math.max(8, Math.min(92, pct));
+      dot.style.left = pct + '%';
+      dot.style.display = 'block';
+      tag.style.left = tagPct + '%';
+      tag.textContent = t + '\u00B0C';
+      tag.style.display = 'block';
+
+      let tText = '';
+      if (t > 26) {
+        const over = +(t - 26).toFixed(1);
+        hero.className = 'hero warm';
+        deltaEl.textContent = '+' + over + '\u00B0C';
+        deltaEl.style.color = '#fdba74';
+        deltaLbl.textContent = 'above ideal';
+        badge.className = 'status-pill high';
+        badge.textContent = 'Too Warm';
+        tText = 'Room is ' + over + '\u00B0C warmer than the 22\u201326\u00B0C comfort range.';
+      } else if (t < 22) {
+        const under = +(22 - t).toFixed(1);
+        hero.className = 'hero cool';
+        deltaEl.textContent = '-' + under + '\u00B0C';
+        deltaEl.style.color = '#7dd3fc';
+        deltaLbl.textContent = 'below ideal';
+        badge.className = 'status-pill low';
+        badge.textContent = 'Too Cool';
+        tText = 'Room is ' + under + '\u00B0C cooler than the 22\u201326\u00B0C comfort range.';
+      } else {
+        hero.className = 'hero optimal';
+        deltaEl.textContent = '0\u00B0C';
+        deltaEl.style.color = '#6ee7b7';
+        deltaLbl.textContent = 'on target';
+        badge.className = 'status-pill ok';
+        badge.textContent = 'Optimal';
+        tText = 'Room temperature is within the ideal 22\u201326\u00B0C range.';
+      }
+
+      let hText = '';
+      if (!isNaN(h)) {
+        if (h < 40) {
+          humState.textContent = 'Dry';
+          hText = ' Humidity is ' + h + '% (' + (40 - h) + '% below 40\u201360% ideal).';
+        } else if (h > 60) {
+          humState.textContent = 'Humid';
+          hText = ' Humidity is ' + h + '% (' + (h - 60) + '% above 40\u201360% ideal).';
+        } else {
+          humState.textContent = 'Ideal';
+          hText = ' Humidity (' + h + '%) is also ideal.';
+        }
+      }
+      summary.textContent = tText + hText;
+    }
+
+    async function fetchIndoor(manual = false) {
+      if (indoorInFlight && !manual) return;
+      indoorInFlight = true;
+      const dot = document.getElementById('dot');
+      const errBox = document.getElementById('err-box');
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3500);
+      try {
+        const espHost = new URLSearchParams(location.search).get('host') || '10.215.198.200';
+        const res = await fetch('http://' + espHost + '/data?t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
+        const d = await res.json();
+        netFailCount = 0;
+        if (d.ok) {
+          indoorTemp = Number(d.temp);
+          const hum = Number(d.humidity);
+          document.getElementById('in-temp').innerHTML = d.temp + '<span>&deg;C</span>';
+          document.getElementById('in-hum').textContent = d.humidity + ' %';
+          document.getElementById('in-cond').textContent = comfortLabel(indoorTemp, hum);
+          dot.className = 'dot ok';
+          errBox.style.display = 'none';
+          updateComfort(indoorTemp, hum);
+        } else {
+          indoorTemp = null;
+          document.getElementById('in-temp').innerHTML = '--<span>&deg;C</span>';
+          document.getElementById('in-hum').textContent = '-- %';
+          document.getElementById('in-cond').textContent = 'Sensor not responding';
+          dot.className = 'dot err';
+          errBox.textContent = d.error || 'Check DHT11 on GPIO27';
+          errBox.style.display = 'block';
+          updateComfort(null, NaN);
+        }
+        document.getElementById('updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+        updateDiff();
+      } catch (e) {
+        netFailCount++;
+        if (manual || netFailCount >= 2) {
+          dot.className = 'dot err';
+          document.getElementById('in-cond').textContent = 'ESP32 offline (retrying...)';
+        }
+      } finally {
+        clearTimeout(timer);
+        indoorInFlight = false;
+      }
+    }
+
+    async function fetchOutdoor() {
+      try {
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=28.4089,28.6139&longitude=77.3178,77.2090&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&timezone=Asia/Kolkata';
+        const res = await fetch(url, { cache: 'no-store' });
+        const list = await res.json();
+        if (Array.isArray(list) && list.length >= 2) {
+          const fbd = list[0].current;
+          const del = list[1].current;
+          fbdTemp = Number(fbd.temperature_2m);
+          document.getElementById('fbd-ico').innerHTML = wxIconSvg(fbd.weather_code);
+          document.getElementById('fbd-temp').textContent = fbd.temperature_2m.toFixed(1) + '\u00B0C';
+          document.getElementById('fbd-hum').textContent = 'Humidity ' + fbd.relative_humidity_2m + '%';
+          document.getElementById('fbd-cond').textContent = wmoText(fbd.weather_code) + ' \u2022 Feels ' + fbd.apparent_temperature.toFixed(0) + '\u00B0';
+          document.getElementById('del-ico').innerHTML = wxIconSvg(del.weather_code);
+          document.getElementById('del-temp').textContent = del.temperature_2m.toFixed(1) + '\u00B0C';
+          document.getElementById('del-hum').textContent = 'Humidity ' + del.relative_humidity_2m + '%';
+          document.getElementById('del-cond').textContent = wmoText(del.weather_code) + ' \u2022 Feels ' + del.apparent_temperature.toFixed(0) + '\u00B0';
+          updateDiff();
+        }
+      } catch (e) {
+        document.getElementById('fbd-cond').textContent = 'Internet unavailable';
+        document.getElementById('del-cond').textContent = 'Internet unavailable';
+      }
+    }
+
+    async function refreshAll(manual = false) {
+      const btn = document.getElementById('refresh-btn');
+      if (manual && btn) {
+        btn.disabled = true;
+        btn.textContent = 'Refreshing...';
+      }
+      await Promise.all([fetchIndoor(manual), fetchOutdoor()]);
+      if (manual && btn) {
+        btn.textContent = 'Updated!';
+        setTimeout(() => {
+          btn.textContent = 'Refresh';
+          btn.disabled = false;
+        }, 700);
+      }
+    }
+
+    buildScale();
+    refreshAll(false);
+    setInterval(() => fetchIndoor(false), 3000);
+    setInterval(fetchOutdoor, 300000);
+  </script>
+</body>
+</html>
