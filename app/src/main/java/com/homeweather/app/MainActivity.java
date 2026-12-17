@@ -56,6 +56,16 @@ public class MainActivity extends Activity {
 
     private class Bridge {
         @JavascriptInterface
+        public void saveHost(String host) {
+            String clean = host == null ? "" : host.trim()
+                    .replaceFirst("^https?://", "")
+                    .replaceAll("/.*$", "");
+            if (clean.isEmpty()) return;
+            prefs.edit().putString(KEY_HOST, clean).apply();
+            runOnUiThread(MainActivity.this::loadDashboard);
+        }
+
+        @JavascriptInterface
         public void openSettings() {
             runOnUiThread(() -> {
                 EditText input = new EditText(MainActivity.this);
