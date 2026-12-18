@@ -804,6 +804,13 @@
         document.getElementById('st-ssid').textContent = w.connected ? (w.ssid || '--') : 'Disconnected';
         document.getElementById('st-rssi').textContent = (w.rssi !== null && w.rssi !== undefined) ? (w.rssi + ' dBm') : '--';
         document.getElementById('st-mdns').textContent = (w.mdns || 'home-weather.local') + (w.ap_active ? ' \u2022 AP ON' : '');
+        const msgEl = document.getElementById('wifi-msg');
+        if (!w.connected && w.last_error) {
+          msgEl.style.color = '#fca5a5';
+          msgEl.textContent = 'Last Wi-Fi error: ' + w.last_error;
+        } else {
+          msgEl.style.color = '#93c5fd';
+        }
         if (Array.isArray(w.saved) && w.saved.length) {
           listEl.innerHTML = '';
           w.saved.forEach(item => {
@@ -856,10 +863,11 @@
     }
 
     async function saveWifi(connectNow) {
-      const ssid = document.getElementById('wifi-ssid-inp').value.trim();
+      const ssid = document.getElementById('wifi-ssid-inp').value;
       const pass = document.getElementById('wifi-pass-inp').value;
       const msg = document.getElementById('wifi-msg');
-      if (!ssid) { msg.textContent = 'Enter a Wi-Fi SSID first.'; return; }
+      if (!ssid || !ssid.trim()) { msg.textContent = 'Enter a Wi-Fi SSID first.'; return; }
+      msg.style.color = '#93c5fd';
       msg.textContent = connectNow ? 'Saving & connecting...' : 'Saving backup Wi-Fi...';
       try {
         const body = 'ssid=' + encodeURIComponent(ssid) + '&password=' + encodeURIComponent(pass) + '&connect_now=' + (connectNow ? '1' : '0');
@@ -868,13 +876,16 @@
         const d = JSON.parse(resp.body);
         if (d.ok) {
           document.getElementById('wifi-pass-inp').value = '';
-          msg.textContent = connectNow ? 'Connecting to ' + ssid + '... (Tap Auto-Find ESP32 after switch)' : 'Saved ' + ssid + ' as backup!';
-          setTimeout(loadWifiStatus, 2000);
+          msg.textContent = connectNow
+            ? ('Trying "' + ssid + '"! ESP32 switched to Wi-Fi client mode. Connect your phone to "' + ssid + '" and tap Auto-Find ESP32 (if wrong password, HomeWeather-Setup returns in ~25s).')
+            : ('Saved "' + ssid + '" and retrying connection...');
+          setTimeout(loadWifiStatus, 3000);
         } else {
+          msg.style.color = '#fca5a5';
           msg.textContent = d.error || 'Failed to save Wi-Fi';
         }
       } catch (e) {
-        msg.textContent = 'Request failed - check ESP32 connection';
+        msg.textContent = 'Request sent or ESP32 switching Wi-Fi... Check your common Wi-Fi with Auto-Find ESP32.';
       }
     }
 

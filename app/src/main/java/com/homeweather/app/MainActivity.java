@@ -525,7 +525,7 @@ public class MainActivity extends Activity {
                                 }
                             }));
                         }
-                        long deadline = System.currentTimeMillis() + 6000L;
+                        long deadline = System.currentTimeMillis() + 10000L;
                         for (Future<?> f : futures) {
                             if (match.get() != null) break;
                             long rem = deadline - System.currentTimeMillis();
