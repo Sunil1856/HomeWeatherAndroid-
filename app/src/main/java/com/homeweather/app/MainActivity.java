@@ -109,6 +109,13 @@ public class MainActivity extends Activity {
     }
 
     private void loadDashboard() {
+        List<String> lans = getLocalLanIps();
+        for (String ip : lans) {
+            if (ip.startsWith("192.168.4.")) {
+                prefs.edit().putString(KEY_HOST, "192.168.4.1").apply();
+                break;
+            }
+        }
         String host = prefs.getString(KEY_HOST, DEFAULT_HOST);
         webView.loadUrl("file:///android_asset/index.html?host=" + Uri.encode(host));
     }
@@ -481,6 +488,11 @@ public class MainActivity extends Activity {
                 JSONObject out = new JSONObject();
                 try {
                     Set<String> priority = new LinkedHashSet<>();
+                    List<String> lans = getLocalLanIps();
+                    for (String lip : lans) {
+                        if (lip.startsWith("192.168.4.")) priority.add("192.168.4.1");
+                        else if (lip.startsWith("10.215.198.")) priority.add("10.215.198.200");
+                    }
                     String saved = prefs.getString(KEY_HOST, DEFAULT_HOST);
                     if (!saved.isEmpty()) priority.add(saved);
                     String mdnsIp = resolveMdnsIp();

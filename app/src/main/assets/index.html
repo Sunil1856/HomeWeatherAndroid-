@@ -309,7 +309,15 @@
         <div class="kv-row"><span class="kv-k">ESP32 IP</span><span class="kv-v" id="st-ip">--</span></div>
         <div class="kv-row"><span class="kv-k">ESP32 Wi-Fi</span><span class="kv-v" id="st-ssid">--</span></div>
         <div class="kv-row"><span class="kv-k">Signal (RSSI)</span><span class="kv-v" id="st-rssi">--</span></div>
-        <div class="kv-row"><span class="kv-k">mDNS / Hotspot</span><span class="kv-v" id="st-mdns">--</span></div>
+        <div class="kv-row"><span class="kv-k">Mode / Hotspot</span><span class="kv-v" id="st-mdns">--</span></div>
+        <div style="margin-top:8px">
+          <div class="m-lbl">ESP32 Wi-Fi Mode Switch</div>
+          <div class="m-row" style="margin-bottom:6px">
+            <button class="m-btn sm" type="button" onclick="setEspMode('ap')">Switch to Hotspot Now</button>
+            <button class="m-btn sec sm" type="button" onclick="setEspMode('auto')">Use Client Wi-Fi</button>
+          </div>
+          <div class="m-note" id="mode-msg">Hotspot mode lets up to 8 phones connect directly to HomeWeather-Setup (192.168.4.1). Or hold BOOT on ESP32 for 1.5s anytime.</div>
+        </div>
         <div style="margin-top:8px">
           <div class="m-lbl">App Target IP</div>
           <input class="m-inp" id="target-ip-inp" placeholder="10.215.198.200">
@@ -592,16 +600,16 @@
         updateDiff();
       } catch (e) {
         netFailCount++;
+        if (!autoFindTried && window.AndroidApp && AndroidApp.autoFindEsp) {
+          autoFindTried = true;
+          runAutoFind(false);
+        }
         if (manual || netFailCount >= 2) {
           dot.className = 'dot err';
           document.getElementById('in-cond').textContent = 'ESP32 offline (retrying...)';
           errText.textContent = 'Cannot reach ESP32 at ' + getHost();
           offActions.style.display = 'flex';
           errBox.style.display = 'block';
-          if (!autoFindTried && window.AndroidApp && AndroidApp.autoFindEsp) {
-            autoFindTried = true;
-            runAutoFind(false);
-          }
         }
       } finally {
         indoorInFlight = false;
@@ -721,6 +729,7 @@
 
     async function refreshAll(manual = false) {
       const btn = document.getElementById('refresh-btn');
+      if (manual) autoFindTried = false;
       if (manual && btn) { btn.disabled = true; btn.textContent = 'Refreshing...'; }
       await Promise.all([fetchIndoor(manual), fetchOutdoor(), fetchLocalWeather()]);
       if (manual && btn) {
@@ -803,7 +812,9 @@
         document.getElementById('st-ip').textContent = w.ip || (w.ap_active ? '192.168.4.1 (Setup)' : '--');
         document.getElementById('st-ssid').textContent = w.connected ? (w.ssid || '--') : 'Disconnected';
         document.getElementById('st-rssi').textContent = (w.rssi !== null && w.rssi !== undefined) ? (w.rssi + ' dBm') : '--';
-        document.getElementById('st-mdns').textContent = (w.mdns || 'home-weather.local') + (w.ap_active ? ' \u2022 AP ON' : '');
+        document.getElementById('st-mdns').textContent = w.ap_forced
+          ? 'Hotspot Locked (8 max)'
+          : ((w.mdns || 'home-weather.local') + (w.ap_active ? ' \u2022 AP ON' : ''));
         const msgEl = document.getElementById('wifi-msg');
         if (!w.connected && w.last_error) {
           msgEl.style.color = '#fca5a5';
@@ -886,6 +897,32 @@
         }
       } catch (e) {
         msg.textContent = 'Request sent or ESP32 switching Wi-Fi... Check your common Wi-Fi with Auto-Find ESP32.';
+      }
+    }
+
+    async function setEspMode(mode) {
+      const msg = document.getElementById('mode-msg');
+      msg.style.color = '#93c5fd';
+      msg.textContent = mode === 'ap' ? 'Switching ESP32 to Hotspot Mode...' : 'Switching ESP32 to Client Wi-Fi Mode...';
+      try {
+        const resp = await espCall('POST', '/wifi/mode', 'mode=' + encodeURIComponent(mode));
+        if (!resp.ok) throw new Error(resp.error);
+        const d = JSON.parse(resp.body);
+        if (d.ok) {
+          if (mode === 'ap') {
+            if (window.AndroidApp && AndroidApp.setHostNoReload) AndroidApp.setHostNoReload('192.168.4.1');
+            msg.textContent = 'Hotspot ON! Connect phones to "HomeWeather-Setup" (192.168.4.1).';
+          } else {
+            msg.textContent = 'Client mode active! ESP32 is reconnecting to saved Wi-Fi (tap Auto-Find ESP32 on your Wi-Fi).';
+          }
+          setTimeout(loadWifiStatus, 1200);
+        } else {
+          msg.style.color = '#fca5a5';
+          msg.textContent = d.error || 'Mode switch failed';
+        }
+      } catch (e) {
+        msg.style.color = '#fca5a5';
+        msg.textContent = 'Failed to reach ESP32';
       }
     }
 
