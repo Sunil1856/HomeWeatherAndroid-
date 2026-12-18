@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b132b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Home Weather">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon.svg">
   <title>Home Weather</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -12,103 +18,70 @@
       background: linear-gradient(170deg, #091124 0%, #172e4f 48%, #0c1428 100%);
       color: #f8fafc;
       min-height: 100vh;
-      padding: 16px 14px 28px;
+      padding: 18px 15px 28px;
       display: flex;
       justify-content: center;
     }
-    .wrap { width: 100%; max-width: 430px; display: flex; flex-direction: column; gap: 13px; }
-    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-    .loc-chip {
-      display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 600;
-      color: #bfdbfe; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255,255,255,0.12);
-      padding: 6px 11px; border-radius: 999px; cursor: pointer; max-width: 55%;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .loc-pill {
-      display: inline-flex; align-items: center; gap: 7px; font-size: 0.73rem; font-weight: 600;
-      letter-spacing: 0.08em; text-transform: uppercase; color: #cbd5e1;
-      background: rgba(15, 23, 42, 0.5); padding: 6px 12px; border-radius: 999px; cursor: pointer;
-    }
-    .menu-btn {
-      width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(15,23,42,0.55); color: #e2e8f0; font-size: 1.2rem; line-height: 1;
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
+    .wrap { width: 100%; max-width: 430px; display: flex; flex-direction: column; gap: 14px; }
     .hero {
       background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.16), rgba(255, 255, 255, 0.07) 68%);
-      border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(14px);
-      border-radius: 26px; padding: 20px 18px 18px; text-align: center;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38); transition: background 0.4s ease, border-color 0.4s ease;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px);
+      border-radius: 28px;
+      padding: 22px 20px 18px;
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+      transition: background 0.4s ease, border-color 0.4s ease;
     }
     .hero.warm { background: radial-gradient(circle at 50% 0%, rgba(251, 146, 60, 0.2), rgba(255, 255, 255, 0.07) 68%); border-color: rgba(251, 146, 60, 0.25); }
     .hero.optimal { background: radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.18), rgba(255, 255, 255, 0.07) 68%); border-color: rgba(52, 211, 153, 0.25); }
     .hero.cool { background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.2), rgba(255, 255, 255, 0.07) 68%); border-color: rgba(56, 189, 248, 0.25); }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
+    .loc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.5);
+      padding: 6px 13px;
+      border-radius: 999px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; }
     .dot.ok { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
     .dot.err { background: #f87171; box-shadow: 0 0 8px #f87171; }
-    .big-temp { font-size: 4.5rem; font-weight: 300; line-height: 1.02; margin: 10px 0 6px; letter-spacing: -2.5px; }
-    .big-temp span { font-size: 1.9rem; vertical-align: super; font-weight: 400; color: #bae6fd; }
-    .cond { font-size: 0.98rem; color: #e2e8f0; min-height: 21px; }
+    .big-temp { font-size: 4.6rem; font-weight: 300; line-height: 1.02; margin: 14px 0 6px; letter-spacing: -2.5px; }
+    .big-temp span { font-size: 2rem; vertical-align: super; font-weight: 400; color: #bae6fd; }
+    .cond { font-size: 1rem; color: #e2e8f0; min-height: 22px; }
     .err-msg {
-      margin-top: 9px; font-size: 0.78rem; color: #fca5a5;
+      margin-top: 8px; font-size: 0.8rem; color: #fca5a5;
       background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.28);
-      border-radius: 12px; padding: 8px 10px; display: none;
+      border-radius: 10px; padding: 6px 10px; display: none;
     }
-    .off-actions { display: flex; justify-content: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 15px; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
     .metric { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 16px; padding: 10px 6px; }
-    .metric-label { font-size: 0.66rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .metric-label { font-size: 0.68rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
     .metric-val { font-size: 0.98rem; font-weight: 600; color: #f8fafc; }
 
-    .local-wx-card {
-      background: radial-gradient(circle at 88% 12%, rgba(250, 204, 21, 0.12), rgba(255, 255, 255, 0.07) 65%);
-      border: 1px solid rgba(255, 255, 255, 0.13); border-radius: 24px; padding: 16px 17px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
-    }
-    .local-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-    .local-city { font-size: 1rem; font-weight: 700; color: #f8fafc; }
-    .local-sub { font-size: 0.74rem; color: #94a3b8; margin-top: 2px; }
-    .local-main { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 12px; }
-    .local-left { display: flex; align-items: center; gap: 10px; }
-    .local-temp { font-size: 2.3rem; font-weight: 300; line-height: 1; }
-    .local-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    .lg-pill { background: rgba(15, 23, 42, 0.48); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 7px 6px; text-align: center; }
-    .lg-k { font-size: 0.62rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
-    .lg-v { font-size: 0.82rem; font-weight: 600; margin-top: 2px; color: #f1f5f9; }
-    .gps-banner {
-      margin-top: 10px; font-size: 0.78rem; color: #fde68a; background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 12px; padding: 8px 10px;
-      display: none; align-items: center; justify-content: space-between; gap: 8px;
-    }
-
-    .comfort-card {
-      background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 24px; padding: 17px 17px 15px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
-    }
-    .comfort-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
+    .comfort-card { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 26px; padding: 18px 18px 16px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25); }
+    .comfort-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
     .section-lbl { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; }
     .status-pill { font-size: 0.74rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(148, 163, 184, 0.18); color: #e2e8f0; }
     .status-pill.ok { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35); }
     .status-pill.low { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
     .status-pill.high { background: rgba(251, 146, 60, 0.2); color: #fdba74; border: 1px solid rgba(251, 146, 60, 0.38); }
-    .comfort-split { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
-    .cur-num { font-size: 1.9rem; font-weight: 600; line-height: 1.05; }
+    .comfort-split { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 12px; }
+    .cur-num { font-size: 2rem; font-weight: 600; line-height: 1.05; }
     .cur-sub { font-size: 0.78rem; color: #94a3b8; margin-top: 3px; }
     .delta-box { text-align: right; }
-    .delta-num { font-size: 1.3rem; font-weight: 600; color: #7dd3fc; }
+    .delta-num { font-size: 1.35rem; font-weight: 600; color: #7dd3fc; }
     .delta-sub { font-size: 0.74rem; color: #94a3b8; }
 
     .scale-box { position: relative; padding-top: 22px; margin-top: 2px; }
-    .pin-tag {
-      position: absolute; top: 0; transform: translateX(-50%); background: #f8fafc; color: #0f172a;
-      font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); white-space: nowrap; display: none; transition: left 0.45s ease;
-    }
-    .gauge {
-      position: relative; height: 14px; border-radius: 999px;
-      background: linear-gradient(90deg, #1d4ed8 0%, #38bdf8 20%, #2dd4bf 36%, #22c55e 49%, #eab308 64%, #f97316 80%, #ef4444 100%);
-      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
-    }
+    .pin-tag { position: absolute; top: 0; transform: translateX(-50%); background: #f8fafc; color: #0f172a; font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); white-space: nowrap; display: none; transition: left 0.45s ease; }
+    .gauge { position: relative; height: 14px; border-radius: 999px; background: linear-gradient(90deg, #1d4ed8 0%, #38bdf8 20%, #2dd4bf 36%, #22c55e 49%, #eab308 64%, #f97316 80%, #ef4444 100%); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4); }
     .tick-mark { position: absolute; top: 0; bottom: 0; width: 1.5px; background: rgba(15, 23, 42, 0.45); transform: translateX(-50%); }
     .tick-minor { position: absolute; top: 4px; bottom: 4px; width: 1px; background: rgba(15, 23, 42, 0.28); transform: translateX(-50%); }
     .ideal-bracket { position: absolute; top: -3px; height: 20px; border: 2px solid rgba(255, 255, 255, 0.9); background: rgba(255, 255, 255, 0.14); border-radius: 999px; pointer-events: none; z-index: 2; }
@@ -123,69 +96,34 @@
     .lg-dot { width: 9px; height: 9px; border-radius: 50%; background: #ffffff; border: 2px solid #0f172a; }
     .lg-ideal { width: 13px; height: 8px; border-radius: 999px; border: 1.5px solid #ffffff; background: rgba(255, 255, 255, 0.16); }
     .lg-diamond { width: 8px; height: 8px; background: #0f172a; border: 1.5px solid #cbd5e1; transform: rotate(45deg); }
-    .comfort-summary { margin-top: 11px; background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 10px 12px; font-size: 0.81rem; line-height: 1.45; color: #dbeafe; }
+    .comfort-summary { margin-top: 12px; background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 10px 12px; font-size: 0.82rem; line-height: 1.45; color: #dbeafe; }
 
     .section-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.09em; color: #94a3b8; padding-left: 4px; margin-top: 2px; }
-    .city-card {
-      background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 20px; padding: 13px 16px; display: flex; align-items: center; justify-content: space-between;
-    }
-    .city-left { display: flex; align-items: center; gap: 11px; }
-    .wx-ico { width: 36px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-    .wx-ico svg { width: 34px; height: 34px; }
-    .city-name { font-size: 0.98rem; font-weight: 600; color: #f8fafc; }
-    .city-sub { font-size: 0.76rem; color: #94a3b8; margin-top: 2px; }
+    .city-card { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 22px; padding: 14px 17px; display: flex; align-items: center; justify-content: space-between; }
+    .city-left { display: flex; align-items: center; gap: 12px; }
+    .wx-ico { width: 34px; height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .wx-ico svg { width: 32px; height: 32px; }
+    .city-name { font-size: 1rem; font-weight: 600; color: #f8fafc; }
+    .city-sub { font-size: 0.78rem; color: #94a3b8; margin-top: 2px; }
     .city-right { text-align: right; }
-    .city-temp { font-size: 1.45rem; font-weight: 400; line-height: 1.1; }
-    .city-hum { font-size: 0.73rem; color: #93c5fd; margin-top: 2px; }
+    .city-temp { font-size: 1.5rem; font-weight: 400; line-height: 1.1; }
+    .city-hum { font-size: 0.74rem; color: #93c5fd; margin-top: 2px; }
 
-    .footer { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 0; font-size: 0.73rem; color: #94a3b8; }
+    .footer { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 0; font-size: 0.74rem; color: #94a3b8; }
     .btn { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16); color: #f8fafc; padding: 7px 14px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
     .btn:active { transform: scale(0.97); }
-
-    .modal-bg { position: fixed; inset: 0; background: rgba(4,9,22,0.8); backdrop-filter: blur(8px); display: none; align-items: flex-end; justify-content: center; z-index: 50; padding: 12px; }
-    .modal-bg.open { display: flex; }
-    .modal { width: 100%; max-width: 430px; max-height: 89vh; overflow-y: auto; background: #0f1b33; border: 1px solid rgba(255,255,255,0.16); border-radius: 24px; padding: 18px 16px 20px; box-shadow: 0 24px 50px rgba(0,0,0,0.65); }
-    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .modal-title { font-size: 1.04rem; font-weight: 700; }
-    .m-sec { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); border-radius: 16px; padding: 12px; margin-bottom: 10px; }
-    .m-lbl { font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; margin-bottom: 8px; font-weight: 600; }
-    .kv-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.81rem; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
-    .kv-row:last-child { border-bottom: none; }
-    .kv-k { color: #94a3b8; }
-    .kv-v { color: #f8fafc; font-weight: 600; text-align: right; word-break: break-all; }
-    .m-inp { width: 100%; background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.16); color: #f8fafc; border-radius: 11px; padding: 9px 11px; font-size: 0.88rem; outline: none; margin-bottom: 8px; }
-    .m-row { display: flex; gap: 8px; flex-wrap: wrap; }
-    .m-btn { border: none; border-radius: 11px; padding: 8px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; background: #38bdf8; color: #082f49; }
-    .m-btn.sec { background: rgba(255,255,255,0.11); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.14); }
-    .m-btn.sm { padding: 6px 10px; font-size: 0.74rem; }
-    .wifi-chip { display: inline-flex; align-items: center; gap: 5px; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.28); color: #e0f2fe; border-radius: 999px; padding: 5px 10px; font-size: 0.76rem; cursor: pointer; margin: 0 6px 6px 0; }
-    .saved-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 0.82rem; border-bottom: 1px solid rgba(255,255,255,0.06); }
-    .saved-item:last-child { border-bottom: none; }
-    .m-note { font-size: 0.75rem; color: #93c5fd; margin-top: 6px; min-height: 16px; line-height: 1.35; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="top-bar">
-      <button class="loc-chip" type="button" id="top-loc-btn" onclick="requestLocation()">&#128205; <span id="top-loc-txt">Locating...</span></button>
-      <button class="menu-btn" type="button" onclick="openMenu()" aria-label="Settings">&#8942;</button>
-    </div>
-
     <div class="hero" id="hero-card">
-      <div class="loc-pill" onclick="openMenu()">
+      <div class="loc-pill">
         <span class="dot" id="dot"></span>
         <span>My Home &bull; Room</span>
       </div>
       <div class="big-temp" id="in-temp">--<span>&deg;C</span></div>
-      <div class="cond" id="in-cond">Connecting to sensor...</div>
-      <div class="err-msg" id="err-box">
-        <div id="err-text"></div>
-        <div class="off-actions" id="off-actions" style="display:none">
-          <button class="m-btn sm" type="button" onclick="runAutoFind(false)">Auto-Find ESP32</button>
-          <button class="m-btn sec sm" type="button" onclick="openMenu()">Wi-Fi Setup</button>
-        </div>
-      </div>
+      <div class="cond" id="in-cond">Reading sensor...</div>
+      <div class="err-msg" id="err-box"></div>
       <div class="metrics">
         <div class="metric">
           <div class="metric-label">Humidity</div>
@@ -196,39 +134,9 @@
           <div class="metric-val" id="hum-state">40&ndash;60%</div>
         </div>
         <div class="metric">
-          <div class="metric-label" id="vs-lbl">vs Outside</div>
+          <div class="metric-label">vs Faridabad</div>
           <div class="metric-val" id="diff-val">--</div>
         </div>
-      </div>
-    </div>
-
-    <div class="local-wx-card">
-      <div class="local-top">
-        <div>
-          <div class="local-city" id="my-city">Your Location Weather</div>
-          <div class="local-sub" id="my-cond">Getting GPS &amp; outside temperature...</div>
-        </div>
-        <button class="m-btn sec sm" type="button" onclick="requestLocation()">&#8635; GPS</button>
-      </div>
-      <div class="local-main">
-        <div class="local-left">
-          <div class="wx-ico" id="my-ico"></div>
-          <div class="local-temp" id="my-temp">--&deg;C</div>
-        </div>
-        <div style="text-align:right">
-          <div style="font-size:0.84rem;font-weight:600;color:#e2e8f0" id="my-hl">H: -- / L: --</div>
-          <div style="font-size:0.74rem;color:#93c5fd;margin-top:2px" id="my-feels">Feels like --</div>
-        </div>
-      </div>
-      <div class="local-grid">
-        <div class="lg-pill"><div class="lg-k">Humidity</div><div class="lg-v" id="my-hum">--%</div></div>
-        <div class="lg-pill"><div class="lg-k">Wind</div><div class="lg-v" id="my-wind">-- km/h</div></div>
-        <div class="lg-pill"><div class="lg-k">Rain</div><div class="lg-v" id="my-rain">--%</div></div>
-        <div class="lg-pill"><div class="lg-k">Room Diff</div><div class="lg-v" id="my-diff">--</div></div>
-      </div>
-      <div class="gps-banner" id="gps-banner">
-        <span>Location permission needed for your live local weather.</span>
-        <button class="m-btn sm" type="button" onclick="requestLocation()">Allow</button>
       </div>
     </div>
 
@@ -259,25 +167,38 @@
       <div class="scale-legend">
         <span class="lg-item"><span class="lg-dot"></span> Room</span>
         <span class="lg-item"><span class="lg-ideal"></span> Ideal (22&ndash;26&deg;)</span>
-        <span class="lg-item"><span class="lg-diamond"></span> Outside (<span id="lg-out">--</span>)</span>
+        <span class="lg-item"><span class="lg-diamond"></span> Outside (<span id="lg-fbd">--</span>)</span>
       </div>
       <div class="comfort-summary" id="cmp-summary">Waiting for indoor sensor reading...</div>
     </div>
 
-    <div class="section-title">Nearby Cities</div>
+    <div class="section-title">Outside Weather</div>
     <div class="city-card">
       <div class="city-left">
         <div class="wx-ico" id="fbd-ico"></div>
-        <div><div class="city-name">Faridabad</div><div class="city-sub" id="fbd-cond">Loading...</div></div>
+        <div>
+          <div class="city-name">Faridabad</div>
+          <div class="city-sub" id="fbd-cond">Loading...</div>
+        </div>
       </div>
-      <div class="city-right"><div class="city-temp" id="fbd-temp">--&deg;C</div><div class="city-hum" id="fbd-hum">Humidity --%</div></div>
+      <div class="city-right">
+        <div class="city-temp" id="fbd-temp">--&deg;C</div>
+        <div class="city-hum" id="fbd-hum">Humidity --%</div>
+      </div>
     </div>
+
     <div class="city-card">
       <div class="city-left">
         <div class="wx-ico" id="del-ico"></div>
-        <div><div class="city-name">New Delhi</div><div class="city-sub" id="del-cond">Loading...</div></div>
+        <div>
+          <div class="city-name">New Delhi</div>
+          <div class="city-sub" id="del-cond">Loading...</div>
+        </div>
       </div>
-      <div class="city-right"><div class="city-temp" id="del-temp">--&deg;C</div><div class="city-hum" id="del-hum">Humidity --%</div></div>
+      <div class="city-right">
+        <div class="city-temp" id="del-temp">--&deg;C</div>
+        <div class="city-hum" id="del-hum">Humidity --%</div>
+      </div>
     </div>
 
     <div class="footer">
@@ -286,124 +207,15 @@
     </div>
   </div>
 
-  <div class="modal-bg" id="menu-bg" onclick="if(event.target===this)closeMenu()">
-    <div class="modal">
-      <div class="modal-head">
-        <span class="modal-title">Device &amp; Wi-Fi Settings</span>
-        <button class="m-btn sec sm" type="button" onclick="closeMenu()">Close</button>
-      </div>
-
-      <div class="m-sec">
-        <div class="m-lbl">Phone &amp; Connection Helper</div>
-        <div class="kv-row"><span class="kv-k">Phone Wi-Fi</span><span class="kv-v" id="ph-ssid">--</span></div>
-        <div class="kv-row"><span class="kv-k">Phone LAN IP</span><span class="kv-v" id="ph-ip">--</span></div>
-        <div class="m-row" style="margin-top:8px">
-          <button class="m-btn sm" type="button" onclick="runAutoFind(true)">Auto-Find ESP32</button>
-          <button class="m-btn sec sm" type="button" onclick="openPhoneWifi()">Phone Wi-Fi Settings</button>
-        </div>
-        <div class="m-note" id="find-msg"></div>
-      </div>
-
-      <div class="m-sec">
-        <div class="m-lbl">ESP32 IP &amp; Network Info</div>
-        <div class="kv-row"><span class="kv-k">ESP32 IP</span><span class="kv-v" id="st-ip">--</span></div>
-        <div class="kv-row"><span class="kv-k">ESP32 Wi-Fi</span><span class="kv-v" id="st-ssid">--</span></div>
-        <div class="kv-row"><span class="kv-k">Signal (RSSI)</span><span class="kv-v" id="st-rssi">--</span></div>
-        <div class="kv-row"><span class="kv-k">Mode / Hotspot</span><span class="kv-v" id="st-mdns">--</span></div>
-        <div style="margin-top:8px">
-          <div class="m-lbl">ESP32 Wi-Fi Mode Switch</div>
-          <div class="m-row" style="margin-bottom:6px">
-            <button class="m-btn sm" type="button" onclick="setEspMode('ap')">Switch to Hotspot Now</button>
-            <button class="m-btn sec sm" type="button" onclick="setEspMode('auto')">Use Client Wi-Fi</button>
-          </div>
-          <div class="m-note" id="mode-msg">Hotspot mode lets up to 8 phones connect directly to HomeWeather-Setup (192.168.4.1). Or hold BOOT on ESP32 for 1.5s anytime.</div>
-        </div>
-        <div style="margin-top:8px">
-          <div class="m-lbl">App Target IP</div>
-          <input class="m-inp" id="target-ip-inp" placeholder="10.215.198.200">
-          <div class="m-row">
-            <button class="m-btn sm" type="button" onclick="applyTargetIp()">Save IP</button>
-            <button class="m-btn sec sm" type="button" onclick="setQuickIp('10.215.198.200')">Home (10.215.198.200)</button>
-            <button class="m-btn sec sm" type="button" onclick="setQuickIp('192.168.4.1')">Setup (192.168.4.1)</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="m-sec">
-        <div class="m-lbl">Saved ESP32 Wi-Fi Networks</div>
-        <div id="saved-wifi-list" style="font-size:0.8rem;color:#94a3b8">Loading...</div>
-      </div>
-
-      <div class="m-sec">
-        <div class="m-lbl">Add / Switch ESP32 Wi-Fi (2.4 GHz only)</div>
-        <div class="m-row" style="margin-bottom:8px">
-          <button class="m-btn sec sm" type="button" onclick="scanWifi()">Scan Nearby Wi-Fi</button>
-        </div>
-        <div id="scan-results" style="margin-bottom:6px"></div>
-        <input class="m-inp" id="wifi-ssid-inp" placeholder="2.4 GHz Wi-Fi Name (SSID)">
-        <div class="m-row" style="align-items:center;margin-bottom:8px">
-          <input class="m-inp" id="wifi-pass-inp" type="password" placeholder="Wi-Fi Password" style="margin-bottom:0;flex:1">
-          <button class="m-btn sec sm" type="button" onclick="togglePass()">Show</button>
-        </div>
-        <div class="m-row">
-          <button class="m-btn sec sm" type="button" onclick="saveWifi(false)">Save Backup</button>
-          <button class="m-btn sm" type="button" onclick="saveWifi(true)">Save &amp; Connect Now</button>
-        </div>
-        <div class="m-note" id="wifi-msg">Tip: ESP32 supports 2.4 GHz Wi-Fi (not 5 GHz). If ESP32 is offline 20s, connect phone to HomeWeather-Setup Wi-Fi &amp; tap Setup (192.168.4.1).</div>
-      </div>
-    </div>
-  </div>
-
   <script>
     const MIN_T = -10, MAX_T = 55;
     let indoorTemp = null;
-    let refOutTemp = null;
-    let refCityName = 'Faridabad';
-    let userLat = null, userLon = null, userPlace = '';
     let fbdTemp = null;
     let indoorInFlight = false;
     let netFailCount = 0;
-    let autoFindTried = false;
-    let reqSeq = 1;
-    const pendingEsp = {};
-    const pendingFind = {};
 
-    window.__onEspResp = function(id, jsonStr) {
-      const cb = pendingEsp[id];
-      if (!cb) return;
-      delete pendingEsp[id];
-      try { cb(JSON.parse(jsonStr)); } catch (e) { cb({ ok: false, error: 'Bad response' }); }
-    };
-
-    window.__onEspFound = function(id, jsonStr) {
-      const cb = pendingFind[id];
-      if (!cb) return;
-      delete pendingFind[id];
-      try { cb(JSON.parse(jsonStr)); } catch (e) { cb({ found: false, error: 'Scan parse error' }); }
-    };
-
-    function espCall(method, path, body) {
-      if (window.AndroidApp && AndroidApp.espRequestAsync) {
-        return new Promise((resolve) => {
-          const id = reqSeq++;
-          pendingEsp[id] = (resp) => resolve(resp);
-          AndroidApp.espRequestAsync(id, method, path, body || '');
-        });
-      }
-      const host = new URLSearchParams(location.search).get('host') || '10.215.198.200';
-      const base = (location.protocol === 'file:') ? ('http://' + host) : '';
-      return fetch(base + path, {
-        method,
-        headers: method === 'POST' ? { 'Content-Type': 'application/x-www-form-urlencoded' } : undefined,
-        body: method === 'POST' ? (body || '') : undefined,
-        cache: 'no-store'
-      }).then(async (r) => ({ ok: r.ok, body: await r.text() }))
-        .catch((e) => ({ ok: false, error: e.message }));
-    }
-
-    function getHost() {
-      if (window.AndroidApp && AndroidApp.getHost) return AndroidApp.getHost();
-      return new URLSearchParams(location.search).get('host') || location.host || '10.215.198.200';
+    function apiBase() {
+      return (location.protocol === 'file:') ? 'http://10.215.198.200' : '';
     }
 
     function buildScale() {
@@ -412,6 +224,7 @@
       const bracket = document.getElementById('ideal-bracket');
       bracket.style.left = ((22 - MIN_T) / (MAX_T - MIN_T) * 100) + '%';
       bracket.style.width = ((26 - 22) / (MAX_T - MIN_T) * 100) + '%';
+
       for (let t = MIN_T; t <= MAX_T; t += 2.5) {
         const pct = (t - MIN_T) / (MAX_T - MIN_T) * 100;
         const isMajor = (t % 5 === 0);
@@ -461,32 +274,23 @@
 
     function updateDiff() {
       const el = document.getElementById('diff-val');
-      const lbl = document.getElementById('vs-lbl');
-      const myDiff = document.getElementById('my-diff');
       const outPin = document.getElementById('out-pin');
-      const lgOut = document.getElementById('lg-out');
-      const activeOut = (refOutTemp !== null) ? refOutTemp : fbdTemp;
-      lbl.textContent = 'vs ' + refCityName;
-
-      if (activeOut !== null) {
-        const pct = Math.max(0, Math.min(100, (activeOut - MIN_T) / (MAX_T - MIN_T) * 100));
-        outPin.style.left = pct + '%';
+      const lgFbd = document.getElementById('lg-fbd');
+      if (fbdTemp !== null) {
+        const outPct = Math.max(0, Math.min(100, (fbdTemp - MIN_T) / (MAX_T - MIN_T) * 100));
+        outPin.style.left = outPct + '%';
         outPin.style.display = 'block';
-        lgOut.textContent = Math.round(activeOut) + '\u00B0C';
+        lgFbd.textContent = Math.round(fbdTemp) + '\u00B0C';
       } else {
         outPin.style.display = 'none';
-        lgOut.textContent = '--';
+        lgFbd.textContent = '--';
       }
-
-      if (indoorTemp === null || activeOut === null) {
+      if (indoorTemp === null || fbdTemp === null) {
         el.textContent = '--';
-        myDiff.textContent = '--';
         return;
       }
-      const d = indoorTemp - activeOut;
-      const txt = (d >= 0 ? '+' : '') + d.toFixed(1) + '\u00B0';
-      el.textContent = txt;
-      myDiff.textContent = txt;
+      const d = indoorTemp - fbdTemp;
+      el.textContent = (d >= 0 ? '+' : '') + d.toFixed(1) + '\u00B0';
     }
 
     function updateComfort(t, h) {
@@ -511,7 +315,7 @@
         dot.style.display = 'none';
         tag.style.display = 'none';
         humState.textContent = '40\u201360%';
-        summary.textContent = 'Sensor reading unavailable. Check Wi-Fi connection or GPIO27 wiring.';
+        summary.textContent = 'Sensor reading unavailable. Check GPIO27 wiring.';
         return;
       }
 
@@ -533,7 +337,7 @@
         deltaLbl.textContent = 'above ideal';
         badge.className = 'status-pill high';
         badge.textContent = 'Too Warm';
-        tText = 'Room is ' + over + '\u00B0C warmer than 22\u201326\u00B0C.';
+        tText = 'Room is ' + over + '\u00B0C warmer than the 22\u201326\u00B0C comfort range.';
       } else if (t < 22) {
         const under = +(22 - t).toFixed(1);
         hero.className = 'hero cool';
@@ -542,7 +346,7 @@
         deltaLbl.textContent = 'below ideal';
         badge.className = 'status-pill low';
         badge.textContent = 'Too Cool';
-        tText = 'Room is ' + under + '\u00B0C cooler than 22\u201326\u00B0C.';
+        tText = 'Room is ' + under + '\u00B0C cooler than the 22\u201326\u00B0C comfort range.';
       } else {
         hero.className = 'hero optimal';
         deltaEl.textContent = '0\u00B0C';
@@ -550,14 +354,21 @@
         deltaLbl.textContent = 'on target';
         badge.className = 'status-pill ok';
         badge.textContent = 'Optimal';
-        tText = 'Room temperature is within ideal 22\u201326\u00B0C range.';
+        tText = 'Room temperature is within the ideal 22\u201326\u00B0C range.';
       }
 
       let hText = '';
       if (!isNaN(h)) {
-        if (h < 40) { humState.textContent = 'Dry'; hText = ' Humidity is ' + h + '% (below 40\u201360% ideal).'; }
-        else if (h > 60) { humState.textContent = 'Humid'; hText = ' Humidity is ' + h + '% (above 40\u201360% ideal).'; }
-        else { humState.textContent = 'Ideal'; hText = ' Humidity (' + h + '%) is ideal.'; }
+        if (h < 40) {
+          humState.textContent = 'Dry';
+          hText = ' Humidity is ' + h + '% (' + (40 - h) + '% below 40\u201360% ideal).';
+        } else if (h > 60) {
+          humState.textContent = 'Humid';
+          hText = ' Humidity is ' + h + '% (' + (h - 60) + '% above 40\u201360% ideal).';
+        } else {
+          humState.textContent = 'Ideal';
+          hText = ' Humidity (' + h + '%) is also ideal.';
+        }
       }
       summary.textContent = tText + hText;
     }
@@ -567,23 +378,20 @@
       indoorInFlight = true;
       const dot = document.getElementById('dot');
       const errBox = document.getElementById('err-box');
-      const errText = document.getElementById('err-text');
-      const offActions = document.getElementById('off-actions');
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3500);
       try {
-        const resp = await espCall('GET', '/data?t=' + Date.now());
-        if (!resp.ok) throw new Error(resp.error || 'Unreachable');
-        const d = JSON.parse(resp.body);
+        const res = await fetch(apiBase() + '/data?t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
+        const d = await res.json();
         netFailCount = 0;
         if (d.ok) {
           indoorTemp = Number(d.temp);
           const hum = Number(d.humidity);
-          localStorage.setItem('hw_last', JSON.stringify({ temp: indoorTemp, humidity: hum, at: Date.now() }));
           document.getElementById('in-temp').innerHTML = d.temp + '<span>&deg;C</span>';
           document.getElementById('in-hum').textContent = d.humidity + ' %';
           document.getElementById('in-cond').textContent = comfortLabel(indoorTemp, hum);
           dot.className = 'dot ok';
           errBox.style.display = 'none';
-          offActions.style.display = 'none';
           updateComfort(indoorTemp, hum);
         } else {
           indoorTemp = null;
@@ -591,114 +399,21 @@
           document.getElementById('in-hum').textContent = '-- %';
           document.getElementById('in-cond').textContent = 'Sensor not responding';
           dot.className = 'dot err';
-          errText.textContent = d.error || 'Check DHT11 on GPIO27';
-          offActions.style.display = 'none';
+          errBox.textContent = d.error || 'Check DHT11 on GPIO27';
           errBox.style.display = 'block';
           updateComfort(null, NaN);
         }
-        document.getElementById('updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+        document.getElementById('updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
         updateDiff();
       } catch (e) {
         netFailCount++;
-        if (!autoFindTried && window.AndroidApp && AndroidApp.autoFindEsp) {
-          autoFindTried = true;
-          runAutoFind(false);
-        }
         if (manual || netFailCount >= 2) {
           dot.className = 'dot err';
           document.getElementById('in-cond').textContent = 'ESP32 offline (retrying...)';
-          errText.textContent = 'Cannot reach ESP32 at ' + getHost();
-          offActions.style.display = 'flex';
-          errBox.style.display = 'block';
         }
       } finally {
+        clearTimeout(timer);
         indoorInFlight = false;
-      }
-    }
-
-    window.__onPhoneLocation = function(loc) {
-      if (!loc) return;
-      const banner = document.getElementById('gps-banner');
-      if (loc.lat !== undefined && loc.lon !== undefined) {
-        userLat = Number(loc.lat);
-        userLon = Number(loc.lon);
-        userPlace = loc.place || '';
-        banner.style.display = loc.granted === false ? 'flex' : 'none';
-        if (userPlace) {
-          const shortName = userPlace.split(',')[0].trim();
-          refCityName = shortName || userPlace;
-          document.getElementById('top-loc-txt').textContent = userPlace;
-          document.getElementById('my-city').textContent = userPlace;
-        } else {
-          document.getElementById('top-loc-txt').textContent = userLat.toFixed(2) + ', ' + userLon.toFixed(2);
-        }
-        fetchLocalWeather();
-      } else {
-        banner.style.display = 'flex';
-        document.getElementById('top-loc-txt').textContent = 'Allow Location';
-        document.getElementById('my-cond').textContent = 'Location permission needed';
-      }
-    };
-
-    function requestLocation() {
-      if (window.AndroidApp && AndroidApp.requestLocationNow) {
-        document.getElementById('top-loc-txt').textContent = 'Updating GPS...';
-        AndroidApp.requestLocationNow();
-      } else if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition((p) => {
-          window.__onPhoneLocation({ granted: true, lat: p.coords.latitude, lon: p.coords.longitude, place: '' });
-        }, () => {
-          window.__onPhoneLocation({ granted: false });
-        }, { enableHighAccuracy: true, timeout: 8000 });
-      }
-    }
-
-    async function resolvePlaceFallback(lat, lon) {
-      try {
-        const res = await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat + '&longitude=' + lon + '&localityLanguage=en', { cache: 'no-store' });
-        const d = await res.json();
-        const area = d.locality || d.city || d.principalSubdivision || '';
-        if (area) {
-          userPlace = area;
-          refCityName = area.split(',')[0].trim();
-          document.getElementById('top-loc-txt').textContent = area;
-          document.getElementById('my-city').textContent = area;
-          updateDiff();
-        }
-      } catch (e) {}
-    }
-
-    async function fetchLocalWeather() {
-      if (userLat === null || userLon === null) return;
-      if (!userPlace) resolvePlaceFallback(userLat, userLon);
-      try {
-        const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + userLat.toFixed(4)
-          + '&longitude=' + userLon.toFixed(4)
-          + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m'
-          + '&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto';
-        const res = await fetch(url, { cache: 'no-store' });
-        const d = await res.json();
-        if (d && d.current) {
-          const c = d.current;
-          refOutTemp = Number(c.temperature_2m);
-          document.getElementById('my-ico').innerHTML = wxIconSvg(c.weather_code);
-          document.getElementById('my-temp').textContent = Number(c.temperature_2m).toFixed(1) + '\u00B0C';
-          document.getElementById('my-cond').textContent = wmoText(c.weather_code) + ' \u2022 Live at your location';
-          document.getElementById('my-feels').textContent = 'Feels like ' + Number(c.apparent_temperature).toFixed(0) + '\u00B0C';
-          document.getElementById('my-hum').textContent = c.relative_humidity_2m + '%';
-          document.getElementById('my-wind').textContent = Math.round(c.wind_speed_10m) + ' km/h';
-          if (d.daily && d.daily.temperature_2m_max && d.daily.temperature_2m_min) {
-            document.getElementById('my-hl').textContent = 'H: ' + Math.round(d.daily.temperature_2m_max[0]) + '\u00B0 / L: ' + Math.round(d.daily.temperature_2m_min[0]) + '\u00B0';
-          }
-          if (d.hourly && d.hourly.precipitation_probability && d.hourly.precipitation_probability.length) {
-            const hr = new Date().getHours();
-            const prob = d.hourly.precipitation_probability[Math.min(hr, d.hourly.precipitation_probability.length - 1)];
-            document.getElementById('my-rain').textContent = (prob !== null && prob !== undefined ? prob : 0) + '%';
-          }
-          updateDiff();
-        }
-      } catch (e) {
-        document.getElementById('my-cond').textContent = 'Internet unavailable';
       }
     }
 
@@ -729,225 +444,24 @@
 
     async function refreshAll(manual = false) {
       const btn = document.getElementById('refresh-btn');
-      if (manual) autoFindTried = false;
-      if (manual && btn) { btn.disabled = true; btn.textContent = 'Refreshing...'; }
-      await Promise.all([fetchIndoor(manual), fetchOutdoor(), fetchLocalWeather()]);
+      if (manual && btn) {
+        btn.disabled = true;
+        btn.textContent = 'Refreshing...';
+      }
+      await Promise.all([fetchIndoor(manual), fetchOutdoor()]);
       if (manual && btn) {
         btn.textContent = 'Updated!';
-        setTimeout(() => { btn.textContent = 'Refresh'; btn.disabled = false; }, 700);
-      }
-    }
-
-    function refreshPhoneNetInfo() {
-      if (window.AndroidApp && AndroidApp.getPhoneNetInfo) {
-        try {
-          const info = JSON.parse(AndroidApp.getPhoneNetInfo());
-          document.getElementById('ph-ssid').textContent = info.ssid || (info.hasWifiClient ? 'Wi-Fi Connected' : 'Hotspot / Mobile Data');
-          document.getElementById('ph-ip').textContent = info.localIps || '--';
-        } catch (e) {}
-      }
-    }
-
-    function runAutoFind(showUi) {
-      const note = document.getElementById('find-msg');
-      if (showUi) note.textContent = 'Scanning local Wi-Fi & 192.168.4.1 for ESP32...';
-      if (!(window.AndroidApp && AndroidApp.autoFindEsp)) {
-        if (showUi) note.textContent = 'Auto-find works in the Android APK.';
-        return;
-      }
-      const id = reqSeq++;
-      pendingFind[id] = (res) => {
-        if (res && res.found && res.host) {
-          document.getElementById('target-ip-inp').value = res.host;
-          if (showUi) note.textContent = 'Found ESP32 at ' + res.host + '!';
-          netFailCount = 0;
-          fetchIndoor(true);
-          loadWifiStatus();
-        } else {
-          if (showUi) note.textContent = (res && res.error) ? res.error : 'Not found. Connect phone to HomeWeather-Setup or check ESP power.';
-        }
-      };
-      AndroidApp.autoFindEsp(id);
-    }
-
-    function openPhoneWifi() {
-      if (window.AndroidApp && AndroidApp.openWifiSettings) AndroidApp.openWifiSettings();
-    }
-
-    function openMenu() {
-      document.getElementById('menu-bg').classList.add('open');
-      document.getElementById('target-ip-inp').value = getHost();
-      document.getElementById('find-msg').textContent = '';
-      refreshPhoneNetInfo();
-      loadWifiStatus();
-    }
-    function closeMenu() { document.getElementById('menu-bg').classList.remove('open'); }
-    function setQuickIp(ip) {
-      document.getElementById('target-ip-inp').value = ip;
-      applyTargetIp();
-    }
-    function applyTargetIp() {
-      const ip = document.getElementById('target-ip-inp').value.trim();
-      if (!ip) return;
-      if (window.AndroidApp && AndroidApp.setHostNoReload) {
-        AndroidApp.setHostNoReload(ip);
-        netFailCount = 0;
-        fetchIndoor(true);
-        loadWifiStatus();
-      } else if (window.AndroidApp && AndroidApp.saveHost) {
-        AndroidApp.saveHost(ip);
-      }
-    }
-    function togglePass() {
-      const p = document.getElementById('wifi-pass-inp');
-      p.type = (p.type === 'password') ? 'text' : 'password';
-    }
-
-    async function loadWifiStatus() {
-      const listEl = document.getElementById('saved-wifi-list');
-      try {
-        const resp = await espCall('GET', '/wifi?t=' + Date.now());
-        if (!resp.ok) throw new Error(resp.error);
-        const w = JSON.parse(resp.body);
-        document.getElementById('st-ip').textContent = w.ip || (w.ap_active ? '192.168.4.1 (Setup)' : '--');
-        document.getElementById('st-ssid').textContent = w.connected ? (w.ssid || '--') : 'Disconnected';
-        document.getElementById('st-rssi').textContent = (w.rssi !== null && w.rssi !== undefined) ? (w.rssi + ' dBm') : '--';
-        document.getElementById('st-mdns').textContent = w.ap_forced
-          ? 'Hotspot Locked (8 max)'
-          : ((w.mdns || 'home-weather.local') + (w.ap_active ? ' \u2022 AP ON' : ''));
-        const msgEl = document.getElementById('wifi-msg');
-        if (!w.connected && w.last_error) {
-          msgEl.style.color = '#fca5a5';
-          msgEl.textContent = 'Last Wi-Fi error: ' + w.last_error;
-        } else {
-          msgEl.style.color = '#93c5fd';
-        }
-        if (Array.isArray(w.saved) && w.saved.length) {
-          listEl.innerHTML = '';
-          w.saved.forEach(item => {
-            const row = document.createElement('div');
-            row.className = 'saved-item';
-            const left = document.createElement('span');
-            left.textContent = item.ssid + (item.current ? ' (Active)' : '');
-            const btn = document.createElement('button');
-            btn.className = 'm-btn sec sm';
-            btn.type = 'button';
-            btn.textContent = 'Remove';
-            btn.onclick = () => removeWifi(item.ssid);
-            row.appendChild(left);
-            row.appendChild(btn);
-            listEl.appendChild(row);
-          });
-        } else {
-          listEl.textContent = 'No saved networks';
-        }
-      } catch (e) {
-        document.getElementById('st-ip').textContent = 'Unreachable';
-        listEl.textContent = 'Connect to ESP32 or HomeWeather-Setup hotspot';
-      }
-    }
-
-    async function scanWifi() {
-      const box = document.getElementById('scan-results');
-      const msg = document.getElementById('wifi-msg');
-      box.innerHTML = '<span style="font-size:0.75rem;color:#94a3b8">Scanning 2.4 GHz networks...</span>';
-      msg.textContent = '';
-      try {
-        const resp = await espCall('GET', '/wifi/scan?t=' + Date.now());
-        if (!resp.ok) throw new Error(resp.error);
-        const d = JSON.parse(resp.body);
-        box.innerHTML = '';
-        if (Array.isArray(d.networks) && d.networks.length) {
-          d.networks.forEach(n => {
-            const chip = document.createElement('span');
-            chip.className = 'wifi-chip';
-            chip.textContent = n.ssid + ' (' + n.rssi + ')';
-            chip.onclick = () => { document.getElementById('wifi-ssid-inp').value = n.ssid; };
-            box.appendChild(chip);
-          });
-        } else {
-          box.innerHTML = '<span style="font-size:0.75rem;color:#94a3b8">No 2.4 GHz networks found</span>';
-        }
-      } catch (e) {
-        box.innerHTML = '<span style="font-size:0.75rem;color:#fca5a5">Scan failed (ESP32 unreachable)</span>';
-      }
-    }
-
-    async function saveWifi(connectNow) {
-      const ssid = document.getElementById('wifi-ssid-inp').value;
-      const pass = document.getElementById('wifi-pass-inp').value;
-      const msg = document.getElementById('wifi-msg');
-      if (!ssid || !ssid.trim()) { msg.textContent = 'Enter a Wi-Fi SSID first.'; return; }
-      msg.style.color = '#93c5fd';
-      msg.textContent = connectNow ? 'Saving & connecting...' : 'Saving backup Wi-Fi...';
-      try {
-        const body = 'ssid=' + encodeURIComponent(ssid) + '&password=' + encodeURIComponent(pass) + '&connect_now=' + (connectNow ? '1' : '0');
-        const resp = await espCall('POST', '/wifi/add', body);
-        if (!resp.ok) throw new Error(resp.error);
-        const d = JSON.parse(resp.body);
-        if (d.ok) {
-          document.getElementById('wifi-pass-inp').value = '';
-          msg.textContent = connectNow
-            ? ('Trying "' + ssid + '"! ESP32 switched to Wi-Fi client mode. Connect your phone to "' + ssid + '" and tap Auto-Find ESP32 (if wrong password, HomeWeather-Setup returns in ~25s).')
-            : ('Saved "' + ssid + '" and retrying connection...');
-          setTimeout(loadWifiStatus, 3000);
-        } else {
-          msg.style.color = '#fca5a5';
-          msg.textContent = d.error || 'Failed to save Wi-Fi';
-        }
-      } catch (e) {
-        msg.textContent = 'Request sent or ESP32 switching Wi-Fi... Check your common Wi-Fi with Auto-Find ESP32.';
-      }
-    }
-
-    async function setEspMode(mode) {
-      const msg = document.getElementById('mode-msg');
-      msg.style.color = '#93c5fd';
-      msg.textContent = mode === 'ap' ? 'Switching ESP32 to Hotspot Mode...' : 'Switching ESP32 to Client Wi-Fi Mode...';
-      try {
-        const resp = await espCall('POST', '/wifi/mode', 'mode=' + encodeURIComponent(mode));
-        if (!resp.ok) throw new Error(resp.error);
-        const d = JSON.parse(resp.body);
-        if (d.ok) {
-          if (mode === 'ap') {
-            if (window.AndroidApp && AndroidApp.setHostNoReload) AndroidApp.setHostNoReload('192.168.4.1');
-            msg.textContent = 'Hotspot ON! Connect phones to "HomeWeather-Setup" (192.168.4.1).';
-          } else {
-            msg.textContent = 'Client mode active! ESP32 is reconnecting to saved Wi-Fi (tap Auto-Find ESP32 on your Wi-Fi).';
-          }
-          setTimeout(loadWifiStatus, 1200);
-        } else {
-          msg.style.color = '#fca5a5';
-          msg.textContent = d.error || 'Mode switch failed';
-        }
-      } catch (e) {
-        msg.style.color = '#fca5a5';
-        msg.textContent = 'Failed to reach ESP32';
-      }
-    }
-
-    async function removeWifi(ssid) {
-      const msg = document.getElementById('wifi-msg');
-      try {
-        const resp = await espCall('POST', '/wifi/remove', 'ssid=' + encodeURIComponent(ssid));
-        if (!resp.ok) throw new Error(resp.error);
-        const d = JSON.parse(resp.body);
-        msg.textContent = d.ok ? ('Removed ' + ssid) : (d.error || 'Remove failed');
-        loadWifiStatus();
-      } catch (e) {
-        msg.textContent = 'Remove request failed';
+        setTimeout(() => {
+          btn.textContent = 'Refresh';
+          btn.disabled = false;
+        }, 700);
       }
     }
 
     buildScale();
-    if (window.AndroidApp && AndroidApp.getLocationState) {
-      try { window.__onPhoneLocation(JSON.parse(AndroidApp.getLocationState())); } catch (e) {}
-    } else {
-      requestLocation();
-    }
     refreshAll(false);
     setInterval(() => fetchIndoor(false), 3000);
-    setInterval(() => { fetchOutdoor(); fetchLocalWeather(); }, 300000);
+    setInterval(fetchOutdoor, 300000);
   </script>
 </body>
 </html>
