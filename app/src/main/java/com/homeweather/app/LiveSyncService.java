@@ -221,7 +221,7 @@ public class LiveSyncService extends Service {
         String txt = (tempText == null || tempText.isEmpty()) ? "--\u00B0" : tempText;
         p.setTextSize(txt.length() <= 3 ? 52f : 42f);
         Paint.FontMetrics fm = p.getFontMetrics();
-        float y = (size / 2f) - ((fm.ascent + fm.descent()) / 2f) + 4f;
+        float y = (size / 2f) - ((fm.ascent + fm.descent) / 2f) + 4f;
         c.drawText(txt, size / 2f, y, p);
         return bmp;
     }
