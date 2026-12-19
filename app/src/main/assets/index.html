@@ -410,6 +410,7 @@
           dot.className = 'dot ok';
           errBox.style.display = 'none';
           updateComfort(indoorTemp, hum);
+          if (window.AndroidApp && AndroidApp.updateWidget) AndroidApp.updateWidget(d.temp + '\u00B0', 'indoor');
         } else {
           indoorTemp = null;
           document.getElementById('in-temp').innerHTML = '--<span>&deg;C</span>';
@@ -419,6 +420,10 @@
           errBox.textContent = d.error || 'Check DHT11 on GPIO27';
           errBox.style.display = 'block';
           updateComfort(null, NaN);
+          if (window.AndroidApp && AndroidApp.updateWidget) {
+            if (primaryOutTemp !== null) AndroidApp.updateWidget(Math.round(primaryOutTemp) + '\u00B0', 'outside');
+            else AndroidApp.updateWidget('--\u00B0', 'offline');
+          }
         }
         document.getElementById('updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
         updateDiff();
@@ -427,6 +432,10 @@
         if (manual || netFailCount >= 2) {
           dot.className = 'dot err';
           document.getElementById('in-cond').textContent = 'ESP32 offline (retrying...)';
+          if (window.AndroidApp && AndroidApp.updateWidget) {
+            if (primaryOutTemp !== null) AndroidApp.updateWidget(Math.round(primaryOutTemp) + '\u00B0', 'outside');
+            else AndroidApp.updateWidget('--\u00B0', 'offline');
+          }
         }
       } finally {
         clearTimeout(timer);
@@ -517,6 +526,9 @@
           document.getElementById('p2-hum').textContent = 'Humidity ' + w2.relative_humidity_2m + '%';
           document.getElementById('p2-cond').textContent = wmoText(w2.weather_code) + ' \u2022 Feels ' + w2.apparent_temperature.toFixed(0) + '\u00B0';
           updateDiff();
+          if (indoorTemp === null && window.AndroidApp && AndroidApp.updateWidget) {
+            AndroidApp.updateWidget(Math.round(primaryOutTemp) + '\u00B0', 'outside');
+          }
         }
       } catch (e) {
         document.getElementById('p1-cond').textContent = 'Internet unavailable';

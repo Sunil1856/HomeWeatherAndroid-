@@ -279,6 +279,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void updateWidget(String tempText, String mode) {
+            ioPool.execute(() -> LiveTempWidgetProvider.updateFromApp(MainActivity.this, tempText, mode));
+        }
+
+        @JavascriptInterface
         public void requestLocationNow() {
             mainHandler.post(() -> {
                 if (!hasLocationPermission()) {
