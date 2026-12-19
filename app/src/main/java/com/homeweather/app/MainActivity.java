@@ -76,7 +76,14 @@ public class MainActivity extends Activity {
 
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
-        ensureLocationOnStart();
+        ensurePermissionsAndServiceOnStart();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        LiveSyncService.ensureStarted(this);
+        LiveTempWidgetProvider.scheduleNextAlarm(this);
     }
 
     private void pushJs(String script) {
@@ -92,15 +99,22 @@ public class MainActivity extends Activity {
                 || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 
-    private void ensureLocationOnStart() {
+    private void ensurePermissionsAndServiceOnStart() {
+        List<String> req = new ArrayList<>();
         if (!hasLocationPermission()) {
-            requestPermissions(new String[]{
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                    Manifest.permission.ACCESS_FINE_LOCATION
-            }, REQ_LOC);
+            req.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+            req.add(Manifest.permission.ACCESS_FINE_LOCATION);
         } else {
             fetchPhoneLocation(false);
         }
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            req.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!req.isEmpty()) {
+            requestPermissions(req.toArray(new String[0]), REQ_LOC);
+        }
+        LiveSyncService.ensureStarted(this);
     }
 
     @Override

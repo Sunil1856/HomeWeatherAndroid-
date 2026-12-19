@@ -17,6 +17,10 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.Build;
 import android.os.SystemClock;
 import android.widget.RemoteViews;
 
@@ -38,7 +42,7 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
     private static final String KEY_LAT = "loc_lat";
     private static final String KEY_LON = "loc_lon";
     private static final String ESP_DATA_URL = "http://10.215.198.200/data";
-    private static final long REFRESH_INTERVAL_MS = 10 * 60 * 1000L;
+    private static final long ALARM_INTERVAL_MS = 2 * 60 * 1000L;
 
     private static final ExecutorService POOL = Executors.newSingleThreadExecutor();
 
@@ -51,10 +55,16 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
         pushVisualUpdate(ctx, tempText, mode);
     }
 
+    public static boolean hasWidgets(Context ctx) {
+        AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+        int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, LiveTempWidgetProvider.class));
+        return ids != null && ids.length > 0;
+    }
+
     @Override
     public void onEnabled(Context context) {
         super.onEnabled(context);
-        scheduleAlarm(context);
+        scheduleNextAlarm(context);
     }
 
     @Override
@@ -68,19 +78,25 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-        scheduleAlarm(context);
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String cachedTemp = prefs.getString(KEY_TEMP, "--\u00B0");
         String cachedMode = prefs.getString(KEY_MODE, "offline");
         pushVisualUpdate(context, cachedTemp, cachedMode);
+        scheduleNextAlarm(context);
         refreshInBackground(context);
     }
 
     @Override
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
-        if (ACTION_REFRESH.equals(intent.getAction())) {
-            refreshInBackground(context);
+        String act = intent != null ? intent.getAction() : null;
+        if (ACTION_REFRESH.equals(act)
+                || Intent.ACTION_BOOT_COMPLETED.equals(act)
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(act)) {
+            if (hasWidgets(context)) {
+                scheduleNextAlarm(context);
+                refreshInBackground(context);
+            }
         }
     }
 
@@ -99,10 +115,10 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
         });
     }
 
-    private static String[] fetchBestLiveTemp(Context ctx) {
-        // 1. Try indoor ESP32 reading first
+    public static String[] fetchBestLiveTemp(Context ctx) {
+        // 1. Try indoor ESP32 reading (preferring Wi-Fi client Network if present)
         try {
-            String body = httpGet(ESP_DATA_URL + "?t=" + System.currentTimeMillis(), 2500);
+            String body = httpGet(ctx, ESP_DATA_URL + "?t=" + System.currentTimeMillis(), 2500, true);
             JSONObject obj = new JSONObject(body);
             if (obj.optBoolean("ok", false)) {
                 int t = obj.getInt("temp");
@@ -119,7 +135,7 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
             if (!lat.isEmpty() && !lon.isEmpty()) {
                 String url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat
                         + "&longitude=" + lon + "&current=temperature_2m&timezone=auto";
-                String body = httpGet(url, 3500);
+                String body = httpGet(ctx, url, 3500, false);
                 JSONObject obj = new JSONObject(body);
                 JSONObject cur = obj.optJSONObject("current");
                 if (cur != null && cur.has("temperature_2m")) {
@@ -133,8 +149,41 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
         return null;
     }
 
-    private static String httpGet(String urlStr, int timeoutMs) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+    private static Network findWifiNetwork(Context ctx) {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return null;
+            for (Network n : cm.getAllNetworks()) {
+                NetworkCapabilities caps = cm.getNetworkCapabilities(n);
+                if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                    return n;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    private static String httpGet(Context ctx, String urlStr, int timeoutMs, boolean preferWifi) throws Exception {
+        URL url = new URL(urlStr);
+        Network wifiNet = preferWifi ? findWifiNetwork(ctx) : null;
+        HttpURLConnection conn = null;
+        try {
+            conn = (wifiNet != null)
+                    ? (HttpURLConnection) wifiNet.openConnection(url)
+                    : (HttpURLConnection) url.openConnection();
+            return readHttp(conn, timeoutMs);
+        } catch (Exception firstErr) {
+            if (wifiNet != null) {
+                if (conn != null) conn.disconnect();
+                HttpURLConnection fallback = (HttpURLConnection) url.openConnection();
+                return readHttp(fallback, timeoutMs);
+            }
+            throw firstErr;
+        }
+    }
+
+    private static String readHttp(HttpURLConnection conn, int timeoutMs) throws Exception {
         try {
             conn.setConnectTimeout(timeoutMs);
             conn.setReadTimeout(timeoutMs);
@@ -160,14 +209,15 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
                 ctx, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static void scheduleAlarm(Context ctx) {
+    public static void scheduleNextAlarm(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-        if (am != null) {
-            am.setInexactRepeating(
-                    AlarmManager.ELAPSED_REALTIME,
-                    SystemClock.elapsedRealtime() + REFRESH_INTERVAL_MS,
-                    REFRESH_INTERVAL_MS,
-                    alarmIntent(ctx));
+        if (am == null) return;
+        long triggerAt = SystemClock.elapsedRealtime() + ALARM_INTERVAL_MS;
+        PendingIntent pi = alarmIntent(ctx);
+        if (Build.VERSION.SDK_INT >= 23) {
+            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, triggerAt, pi);
+        } else {
+            am.set(AlarmManager.ELAPSED_REALTIME, triggerAt, pi);
         }
     }
 
@@ -197,7 +247,6 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
         Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
 
-        // Rounded square gradient matching the Home Weather icon palette
         RectF rect = new RectF(4f, 4f, size - 4f, size - 4f);
         Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         bgPaint.setShader(new LinearGradient(
@@ -213,7 +262,6 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
         borderPaint.setColor(Color.argb(65, 255, 255, 255));
         c.drawRoundRect(rect, 44f, 44f, borderPaint);
 
-        // Mini Sun + Cloud mark in top-right (keeps signature Home Weather identity)
         Paint sunPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         sunPaint.setShader(new LinearGradient(
                 118f, 22f, 160f, 64f,
@@ -231,7 +279,6 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
         cloud.addCircle(146f, 55f, 8.5f, Path.Direction.CW);
         c.drawPath(cloud, cloudPaint);
 
-        // Live status dot in top-left (green = indoor ESP32, blue = GPS outside, grey = cached)
         int dotColor = "indoor".equals(mode) ? Color.parseColor("#4ADE80")
                 : "outside".equals(mode) ? Color.parseColor("#38BDF8")
                 : Color.parseColor("#94A3B8");
@@ -239,7 +286,6 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
         dotPaint.setColor(dotColor);
         c.drawCircle(36f, 38f, 8f, dotPaint);
 
-        // Crisp live temperature readout
         String display = (tempText == null || tempText.isEmpty()) ? "--\u00B0" : tempText;
         Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         textPaint.setColor(Color.WHITE);
@@ -249,7 +295,6 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
         textPaint.setShadowLayer(6f, 0f, 3f, Color.argb(110, 0, 0, 0));
         c.drawText(display, size / 2f + 2f, 134f, textPaint);
 
-        // Subtle label at bottom
         String sub = "indoor".equals(mode) ? "ROOM"
                 : "outside".equals(mode) ? "OUTSIDE"
                 : "OFFLINE";
