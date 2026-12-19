@@ -126,6 +126,7 @@ public class MainActivity extends Activity {
             } else {
                 publishDeniedLocation();
             }
+            LiveSyncService.ensureStarted(this);
         }
     }
 

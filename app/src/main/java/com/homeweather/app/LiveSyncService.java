@@ -14,9 +14,11 @@ import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
@@ -27,7 +29,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 public class LiveSyncService extends Service {
-    private static final String CHANNEL_ID = "hw_live_sync";
+    private static final String CHANNEL_ID = "hw_live_bar_v2";
     private static final int NOTIF_ID = 401;
     private static final String PREFS = "hw_prefs";
     private static final long POLL_INTERVAL_SECONDS = 5L;
@@ -103,7 +105,7 @@ public class LiveSyncService extends Service {
                     LiveTempWidgetProvider.updateFromApp(this, latest[0], latest[1]);
                     lastWidgetPushMs = now;
                 }
-                if (changed) {
+                if (changed || forceRefresh) {
                     lastShownTemp = latest[0];
                     lastShownMode = latest[1];
                     NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
@@ -119,10 +121,12 @@ public class LiveSyncService extends Service {
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(
-                    CHANNEL_ID, "Live Temperature", NotificationManager.IMPORTANCE_LOW);
+                    CHANNEL_ID, "Live Status Bar Temp", NotificationManager.IMPORTANCE_DEFAULT);
             ch.setShowBadge(false);
             ch.setSound(null, null);
             ch.enableVibration(false);
+            ch.enableLights(false);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) nm.createNotificationChannel(ch);
         }
@@ -156,27 +160,69 @@ public class LiveSyncService extends Service {
                 .setContentText(label)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setWhen(System.currentTimeMillis())
+                .setSortKey("00")
+                .setCategory(Notification.CATEGORY_STATUS)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setSmallIcon(resolveTempIconRes(tempText))
+                .setLargeIcon(renderNotificationBadge(tempText, mode))
                 .setContentIntent(pi);
 
-        if (Build.VERSION.SDK_INT >= 23) {
-            nb.setSmallIcon(Icon.createWithBitmap(renderStatusBarTempBitmap(tempText)));
-        } else {
-            nb.setSmallIcon(R.mipmap.ic_launcher);
+        if (Build.VERSION.SDK_INT >= 31) {
+            nb.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        } else if (Build.VERSION.SDK_INT < 26) {
+            nb.setPriority(Notification.PRIORITY_DEFAULT).setSound(null);
         }
         return nb.build();
     }
 
-    private Bitmap renderStatusBarTempBitmap(String tempText) {
-        int size = 64;
+    private int resolveTempIconRes(String tempText) {
+        try {
+            if (tempText != null) {
+                String clean = tempText.replace("\u00B0", "").replace("C", "").trim();
+                int v = Integer.parseInt(clean);
+                if (v >= -9 && v <= 55) {
+                    String name = (v < 0) ? ("ic_t_n" + Math.abs(v)) : ("ic_t_" + v);
+                    int id = getResources().getIdentifier(name, "drawable", getPackageName());
+                    if (id != 0) return id;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return R.drawable.ic_t_off;
+    }
+
+    private Bitmap renderNotificationBadge(String tempText, String mode) {
+        int size = 128;
         Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
+
+        RectF rect = new RectF(4f, 4f, size - 4f, size - 4f);
+        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        bg.setShader(new LinearGradient(0, 0, size, size,
+                Color.parseColor("#1D4ED8"), Color.parseColor("#0F172A"), Shader.TileMode.CLAMP));
+        c.drawRoundRect(rect, 32f, 32f, bg);
+
+        Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+        if ("indoor".equals(mode)) {
+            dot.setColor(Color.parseColor("#34D399"));
+        } else if ("outside".equals(mode)) {
+            dot.setColor(Color.parseColor("#38BDF8"));
+        } else {
+            dot.setColor(Color.parseColor("#94A3B8"));
+        }
+        c.drawCircle(24f, 24f, 7f, dot);
+
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(Color.WHITE);
         p.setTextAlign(Paint.Align.CENTER);
-        p.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
+        p.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         String txt = (tempText == null || tempText.isEmpty()) ? "--\u00B0" : tempText;
-        p.setTextSize(txt.length() <= 3 ? 38f : 30f);
-        c.drawText(txt, size / 2f, 45f, p);
+        p.setTextSize(txt.length() <= 3 ? 52f : 42f);
+        Paint.FontMetrics fm = p.getFontMetrics();
+        float y = (size / 2f) - ((fm.ascent + fm.descent()) / 2f) + 4f;
+        c.drawText(txt, size / 2f, y, p);
         return bmp;
     }
 
