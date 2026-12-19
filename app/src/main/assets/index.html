@@ -230,6 +230,7 @@
     let userLoc = null;
     let indoorInFlight = false;
     let netFailCount = 0;
+    let sensorFailCount = 0;
 
     function apiBase() {
       return (location.protocol === 'file:') ? 'http://10.215.198.200' : '';
@@ -402,6 +403,7 @@
         const d = await res.json();
         netFailCount = 0;
         if (d.ok) {
+          sensorFailCount = 0;
           indoorTemp = Number(d.temp);
           const hum = Number(d.humidity);
           document.getElementById('in-temp').innerHTML = d.temp + '<span>&deg;C</span>';
@@ -412,17 +414,20 @@
           updateComfort(indoorTemp, hum);
           if (window.AndroidApp && AndroidApp.updateWidget) AndroidApp.updateWidget(d.temp + '\u00B0', 'indoor');
         } else {
-          indoorTemp = null;
-          document.getElementById('in-temp').innerHTML = '--<span>&deg;C</span>';
-          document.getElementById('in-hum').textContent = '-- %';
-          document.getElementById('in-cond').textContent = 'Sensor not responding';
-          dot.className = 'dot err';
-          errBox.textContent = d.error || 'Check DHT11 on GPIO27';
-          errBox.style.display = 'block';
-          updateComfort(null, NaN);
-          if (window.AndroidApp && AndroidApp.updateWidget) {
-            if (primaryOutTemp !== null) AndroidApp.updateWidget(Math.round(primaryOutTemp) + '\u00B0', 'outside');
-            else AndroidApp.updateWidget('--\u00B0', 'offline');
+          sensorFailCount++;
+          if (indoorTemp === null || manual || sensorFailCount >= 5) {
+            indoorTemp = null;
+            document.getElementById('in-temp').innerHTML = '--<span>&deg;C</span>';
+            document.getElementById('in-hum').textContent = '-- %';
+            document.getElementById('in-cond').textContent = 'Sensor not responding';
+            dot.className = 'dot err';
+            errBox.textContent = d.error || 'Check DHT11 on GPIO27';
+            errBox.style.display = 'block';
+            updateComfort(null, NaN);
+            if (window.AndroidApp && AndroidApp.updateWidget) {
+              if (primaryOutTemp !== null) AndroidApp.updateWidget(Math.round(primaryOutTemp) + '\u00B0', 'outside');
+              else AndroidApp.updateWidget('--\u00B0', 'offline');
+            }
           }
         }
         document.getElementById('updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
