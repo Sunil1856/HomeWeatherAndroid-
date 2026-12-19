@@ -62,7 +62,7 @@
     }
     .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
     .metric { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 16px; padding: 10px 6px; }
-    .metric-label { font-size: 0.68rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+    .metric-label { font-size: 0.68rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .metric-val { font-size: 0.98rem; font-weight: 600; color: #f8fafc; }
 
     .comfort-card { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 26px; padding: 18px 18px 16px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25); }
@@ -98,7 +98,18 @@
     .lg-diamond { width: 8px; height: 8px; background: #0f172a; border: 1.5px solid #cbd5e1; transform: rotate(45deg); }
     .comfort-summary { margin-top: 12px; background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 10px 12px; font-size: 0.82rem; line-height: 1.45; color: #dbeafe; }
 
-    .section-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.09em; color: #94a3b8; padding-left: 4px; margin-top: 2px; }
+    .section-row { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; margin-top: 2px; }
+    .section-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.09em; color: #94a3b8; }
+    .loc-btn {
+      background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #bae6fd; padding: 4px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; cursor: pointer;
+    }
+    .loc-btn:active { transform: scale(0.97); }
+    .city-tag {
+      display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px;
+      font-size: 0.64rem; font-weight: 600; background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc; vertical-align: middle;
+    }
     .city-card { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 22px; padding: 14px 17px; display: flex; align-items: center; justify-content: space-between; }
     .city-left { display: flex; align-items: center; gap: 12px; }
     .wx-ico { width: 34px; height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
@@ -134,7 +145,7 @@
           <div class="metric-val" id="hum-state">40&ndash;60%</div>
         </div>
         <div class="metric">
-          <div class="metric-label">vs Faridabad</div>
+          <div class="metric-label" id="vs-lbl">vs Faridabad</div>
           <div class="metric-val" id="diff-val">--</div>
         </div>
       </div>
@@ -172,32 +183,35 @@
       <div class="comfort-summary" id="cmp-summary">Waiting for indoor sensor reading...</div>
     </div>
 
-    <div class="section-title">Outside Weather</div>
+    <div class="section-row">
+      <span class="section-title">Outside Weather</span>
+      <button class="loc-btn" id="loc-btn" type="button" onclick="requestLocation()">&#128205; Update Location</button>
+    </div>
     <div class="city-card">
       <div class="city-left">
-        <div class="wx-ico" id="fbd-ico"></div>
+        <div class="wx-ico" id="p1-ico"></div>
         <div>
-          <div class="city-name">Faridabad</div>
-          <div class="city-sub" id="fbd-cond">Loading...</div>
+          <div class="city-name"><span id="p1-name">Faridabad</span><span class="city-tag" id="p1-tag" style="display:none">Current</span></div>
+          <div class="city-sub" id="p1-cond">Loading...</div>
         </div>
       </div>
       <div class="city-right">
-        <div class="city-temp" id="fbd-temp">--&deg;C</div>
-        <div class="city-hum" id="fbd-hum">Humidity --%</div>
+        <div class="city-temp" id="p1-temp">--&deg;C</div>
+        <div class="city-hum" id="p1-hum">Humidity --%</div>
       </div>
     </div>
 
     <div class="city-card">
       <div class="city-left">
-        <div class="wx-ico" id="del-ico"></div>
+        <div class="wx-ico" id="p2-ico"></div>
         <div>
-          <div class="city-name">New Delhi</div>
-          <div class="city-sub" id="del-cond">Loading...</div>
+          <div class="city-name" id="p2-name">New Delhi</div>
+          <div class="city-sub" id="p2-cond">Loading...</div>
         </div>
       </div>
       <div class="city-right">
-        <div class="city-temp" id="del-temp">--&deg;C</div>
-        <div class="city-hum" id="del-hum">Humidity --%</div>
+        <div class="city-temp" id="p2-temp">--&deg;C</div>
+        <div class="city-hum" id="p2-hum">Humidity --%</div>
       </div>
     </div>
 
@@ -209,8 +223,11 @@
 
   <script>
     const MIN_T = -10, MAX_T = 55;
+    const FARIDABAD = { name: 'Faridabad', lat: 28.4089, lon: 77.3178 };
+    const NEW_DELHI = { name: 'New Delhi', lat: 28.6139, lon: 77.2090 };
     let indoorTemp = null;
-    let fbdTemp = null;
+    let primaryOutTemp = null;
+    let userLoc = null;
     let indoorInFlight = false;
     let netFailCount = 0;
 
@@ -276,20 +293,20 @@
       const el = document.getElementById('diff-val');
       const outPin = document.getElementById('out-pin');
       const lgFbd = document.getElementById('lg-fbd');
-      if (fbdTemp !== null) {
-        const outPct = Math.max(0, Math.min(100, (fbdTemp - MIN_T) / (MAX_T - MIN_T) * 100));
+      if (primaryOutTemp !== null) {
+        const outPct = Math.max(0, Math.min(100, (primaryOutTemp - MIN_T) / (MAX_T - MIN_T) * 100));
         outPin.style.left = outPct + '%';
         outPin.style.display = 'block';
-        lgFbd.textContent = Math.round(fbdTemp) + '\u00B0C';
+        lgFbd.textContent = Math.round(primaryOutTemp) + '\u00B0C';
       } else {
         outPin.style.display = 'none';
         lgFbd.textContent = '--';
       }
-      if (indoorTemp === null || fbdTemp === null) {
+      if (indoorTemp === null || primaryOutTemp === null) {
         el.textContent = '--';
         return;
       }
-      const d = indoorTemp - fbdTemp;
+      const d = indoorTemp - primaryOutTemp;
       el.textContent = (d >= 0 ? '+' : '') + d.toFixed(1) + '\u00B0';
     }
 
@@ -417,28 +434,93 @@
       }
     }
 
-    async function fetchOutdoor() {
+    function nearFaridabad(lat, lon, city) {
+      if (city && city.toLowerCase().includes('faridabad')) return true;
+      const dLat = lat - FARIDABAD.lat;
+      const dLon = lon - FARIDABAD.lon;
+      return (dLat * dLat + dLon * dLon) < 0.012;
+    }
+
+    async function resolveCityFallback(lat, lon) {
       try {
-        const url = 'https://api.open-meteo.com/v1/forecast?latitude=28.4089,28.6139&longitude=77.3178,77.2090&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&timezone=Asia/Kolkata';
+        const res = await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat + '&longitude=' + lon + '&localityLanguage=en', { cache: 'no-store' });
+        const d = await res.json();
+        const name = d.city || d.locality || d.principalSubdivision || '';
+        if (name && userLoc && !userLoc.city) {
+          userLoc.city = name;
+          fetchOutdoor();
+        }
+      } catch (e) {}
+    }
+
+    window.__onPhoneLocation = function(loc) {
+      const btn = document.getElementById('loc-btn');
+      if (!loc) return;
+      if (loc.lat !== undefined && loc.lon !== undefined) {
+        userLoc = { lat: Number(loc.lat), lon: Number(loc.lon), city: loc.city || '' };
+        if (btn) btn.innerHTML = '&#128205; ' + (userLoc.city || 'Located');
+        if (!userLoc.city) resolveCityFallback(userLoc.lat, userLoc.lon);
+        fetchOutdoor();
+      } else {
+        if (btn) btn.innerHTML = '&#128205; Allow Location';
+      }
+    };
+
+    function requestLocation() {
+      const btn = document.getElementById('loc-btn');
+      if (btn) btn.textContent = 'Locating...';
+      if (window.AndroidApp && AndroidApp.requestLocationNow) {
+        AndroidApp.requestLocationNow();
+      } else if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((p) => {
+          window.__onPhoneLocation({ granted: true, lat: p.coords.latitude, lon: p.coords.longitude, city: '' });
+        }, () => {
+          window.__onPhoneLocation({ granted: false });
+        }, { enableHighAccuracy: true, timeout: 8000 });
+      }
+    }
+
+    async function fetchOutdoor() {
+      let c1 = FARIDABAD;
+      let c2 = NEW_DELHI;
+      let isCurrent = false;
+
+      if (userLoc) {
+        isCurrent = true;
+        const detectedName = userLoc.city || 'Your Location';
+        c1 = { name: detectedName, lat: userLoc.lat, lon: userLoc.lon };
+        c2 = nearFaridabad(userLoc.lat, userLoc.lon, detectedName) ? NEW_DELHI : FARIDABAD;
+      }
+
+      document.getElementById('p1-name').textContent = c1.name;
+      document.getElementById('p1-tag').style.display = isCurrent ? 'inline-block' : 'none';
+      document.getElementById('p2-name').textContent = c2.name;
+      document.getElementById('vs-lbl').textContent = 'vs ' + c1.name;
+
+      try {
+        const lats = c1.lat.toFixed(4) + ',' + c2.lat.toFixed(4);
+        const lons = c1.lon.toFixed(4) + ',' + c2.lon.toFixed(4);
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lats + '&longitude=' + lons
+          + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&timezone=auto';
         const res = await fetch(url, { cache: 'no-store' });
         const list = await res.json();
         if (Array.isArray(list) && list.length >= 2) {
-          const fbd = list[0].current;
-          const del = list[1].current;
-          fbdTemp = Number(fbd.temperature_2m);
-          document.getElementById('fbd-ico').innerHTML = wxIconSvg(fbd.weather_code);
-          document.getElementById('fbd-temp').textContent = fbd.temperature_2m.toFixed(1) + '\u00B0C';
-          document.getElementById('fbd-hum').textContent = 'Humidity ' + fbd.relative_humidity_2m + '%';
-          document.getElementById('fbd-cond').textContent = wmoText(fbd.weather_code) + ' \u2022 Feels ' + fbd.apparent_temperature.toFixed(0) + '\u00B0';
-          document.getElementById('del-ico').innerHTML = wxIconSvg(del.weather_code);
-          document.getElementById('del-temp').textContent = del.temperature_2m.toFixed(1) + '\u00B0C';
-          document.getElementById('del-hum').textContent = 'Humidity ' + del.relative_humidity_2m + '%';
-          document.getElementById('del-cond').textContent = wmoText(del.weather_code) + ' \u2022 Feels ' + del.apparent_temperature.toFixed(0) + '\u00B0';
+          const w1 = list[0].current;
+          const w2 = list[1].current;
+          primaryOutTemp = Number(w1.temperature_2m);
+          document.getElementById('p1-ico').innerHTML = wxIconSvg(w1.weather_code);
+          document.getElementById('p1-temp').textContent = w1.temperature_2m.toFixed(1) + '\u00B0C';
+          document.getElementById('p1-hum').textContent = 'Humidity ' + w1.relative_humidity_2m + '%';
+          document.getElementById('p1-cond').textContent = wmoText(w1.weather_code) + ' \u2022 Feels ' + w1.apparent_temperature.toFixed(0) + '\u00B0';
+          document.getElementById('p2-ico').innerHTML = wxIconSvg(w2.weather_code);
+          document.getElementById('p2-temp').textContent = w2.temperature_2m.toFixed(1) + '\u00B0C';
+          document.getElementById('p2-hum').textContent = 'Humidity ' + w2.relative_humidity_2m + '%';
+          document.getElementById('p2-cond').textContent = wmoText(w2.weather_code) + ' \u2022 Feels ' + w2.apparent_temperature.toFixed(0) + '\u00B0';
           updateDiff();
         }
       } catch (e) {
-        document.getElementById('fbd-cond').textContent = 'Internet unavailable';
-        document.getElementById('del-cond').textContent = 'Internet unavailable';
+        document.getElementById('p1-cond').textContent = 'Internet unavailable';
+        document.getElementById('p2-cond').textContent = 'Internet unavailable';
       }
     }
 
@@ -459,6 +541,11 @@
     }
 
     buildScale();
+    if (window.AndroidApp && AndroidApp.getLocationState) {
+      try { window.__onPhoneLocation(JSON.parse(AndroidApp.getLocationState())); } catch (e) {}
+    } else {
+      requestLocation();
+    }
     refreshAll(false);
     setInterval(() => fetchIndoor(false), 3000);
     setInterval(fetchOutdoor, 300000);
