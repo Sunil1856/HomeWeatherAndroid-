@@ -42,7 +42,9 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
     private static final String KEY_LAT = "loc_lat";
     private static final String KEY_LON = "loc_lon";
     private static final String ESP_DATA_URL = "http://10.215.198.200/data";
-    private static final long ALARM_INTERVAL_MS = 2 * 60 * 1000L;
+    private static final long ALARM_INTERVAL_MS = 60 * 1000L;
+    private static final long OUTSIDE_CACHE_MS = 60 * 1000L;
+    private static volatile long lastOutsideAttemptMs = 0L;
 
     private static final ExecutorService POOL = Executors.newSingleThreadExecutor();
 
@@ -116,18 +118,28 @@ public class LiveTempWidgetProvider extends AppWidgetProvider {
     }
 
     public static String[] fetchBestLiveTemp(Context ctx) {
+        return fetchBestLiveTemp(ctx, true);
+    }
+
+    public static String[] fetchBestLiveTemp(Context ctx, boolean forceOutsideRefresh) {
         // 1. Try indoor ESP32 reading (preferring Wi-Fi client Network if present)
         try {
-            String body = httpGet(ctx, ESP_DATA_URL + "?t=" + System.currentTimeMillis(), 2500, true);
+            String body = httpGet(ctx, ESP_DATA_URL + "?t=" + System.currentTimeMillis(), 1200, true);
             JSONObject obj = new JSONObject(body);
             if (obj.optBoolean("ok", false)) {
                 int t = obj.getInt("temp");
+                lastOutsideAttemptMs = 0L;
                 return new String[]{t + "\u00B0", "indoor"};
             }
         } catch (Exception ignored) {
         }
 
-        // 2. Fallback to saved GPS outside temperature when away from home Wi-Fi
+        // 2. Fallback to saved GPS outside temperature when away from home Wi-Fi (rate-limited to avoid API spam)
+        long now = SystemClock.elapsedRealtime();
+        if (!forceOutsideRefresh && lastOutsideAttemptMs != 0L && (now - lastOutsideAttemptMs) < OUTSIDE_CACHE_MS) {
+            return null;
+        }
+        lastOutsideAttemptMs = now;
         try {
             SharedPreferences prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             String lat = prefs.getString(KEY_LAT, "");

@@ -20,6 +20,7 @@ import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.SystemClock;
 
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -29,11 +30,14 @@ public class LiveSyncService extends Service {
     private static final String CHANNEL_ID = "hw_live_sync";
     private static final int NOTIF_ID = 401;
     private static final String PREFS = "hw_prefs";
+    private static final long POLL_INTERVAL_SECONDS = 5L;
+    private static final long WIDGET_RESYNC_MS = 60_000L;
 
     private ScheduledExecutorService scheduler;
     private BroadcastReceiver screenReceiver;
     private volatile String lastShownTemp = "";
     private volatile String lastShownMode = "";
+    private volatile long lastWidgetPushMs = 0L;
 
     public static void ensureStarted(Context ctx) {
         Intent i = new Intent(ctx, LiveSyncService.class);
@@ -72,9 +76,9 @@ public class LiveSyncService extends Service {
         scheduler.scheduleWithFixedDelay(() -> {
             PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
             if (pm == null || pm.isInteractive()) {
-                pollOnce();
+                pollOnce(false);
             }
-        }, 1, 30, TimeUnit.SECONDS);
+        }, 1, POLL_INTERVAL_SECONDS, TimeUnit.SECONDS);
     }
 
     @Override
@@ -85,16 +89,21 @@ public class LiveSyncService extends Service {
 
     private void triggerPollNow() {
         if (scheduler != null && !scheduler.isShutdown()) {
-            scheduler.execute(this::pollOnce);
+            scheduler.execute(() -> pollOnce(true));
         }
     }
 
-    private void pollOnce() {
+    private void pollOnce(boolean forceRefresh) {
         try {
-            String[] latest = LiveTempWidgetProvider.fetchBestLiveTemp(this);
+            String[] latest = LiveTempWidgetProvider.fetchBestLiveTemp(this, forceRefresh);
             if (latest != null) {
-                LiveTempWidgetProvider.updateFromApp(this, latest[0], latest[1]);
-                if (!latest[0].equals(lastShownTemp) || !latest[1].equals(lastShownMode)) {
+                boolean changed = !latest[0].equals(lastShownTemp) || !latest[1].equals(lastShownMode);
+                long now = SystemClock.elapsedRealtime();
+                if (changed || forceRefresh || (now - lastWidgetPushMs) >= WIDGET_RESYNC_MS) {
+                    LiveTempWidgetProvider.updateFromApp(this, latest[0], latest[1]);
+                    lastWidgetPushMs = now;
+                }
+                if (changed) {
                     lastShownTemp = latest[0];
                     lastShownMode = latest[1];
                     NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
